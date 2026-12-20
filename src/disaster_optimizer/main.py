@@ -1,93 +1,44 @@
+
 from pathlib import Path
 
 from disaster_optimizer.data.data_loader import DataLoader
 from disaster_optimizer.data.graph_builder import GraphBuilder
+
 from disaster_optimizer.algorithms.dijkstra import Dijkstra
+from disaster_optimizer.algorithms.divide_conquer import DivideAndConquer
+from disaster_optimizer.algorithms.dynamic_programming import DynamicProgramming
+from disaster_optimizer.algorithms.backtracking import Backtracking
+
 from disaster_optimizer.utils.performance import PerformanceMonitor
 
 
-def main():
+def print_header(title):
+    print("\n" + "=" * 60)
+    print(f"{title:^60}")
+    print("=" * 60)
 
-    print("=" * 55)
-    print("       DISASTER LOGISTICS OPTIMIZER")
-    print("=" * 55)
 
+def load_dataset():
     project_root = Path(__file__).resolve().parents[2]
-
     data_directory = project_root / "data"
-    print("\n[1] Membaca dataset...")
+
+    print("\nMembaca dataset...")
 
     loader = DataLoader(data_directory)
+
     nodes = loader.load_nodes()
     edges = loader.load_edges()
+    items = loader.load_items()
 
-    print(f"Jumlah nodes : {len(nodes)}")
-    print(f"Jumlah edges : {len(edges)}")
+    print(f"Jumlah nodes  : {len(nodes)}")
+    print(f"Jumlah edges  : {len(edges)}")
+    print(f"Jumlah barang : {len(items)}")
 
-    print("\n[2] Membangun graph...")
+    return nodes, edges, items
 
-    graph_builder = GraphBuilder(directed=False)
 
-    graph = graph_builder.build(nodes, edges)
-
-    print(f"Jumlah node dalam graph : {len(graph)}")
-
-    # 3. Input tujuan
-    print("\n[3] Pengaturan pencarian rute")
-
-    start_node = 0
-
-    try:
-        destination = int(
-            input("Masukkan node tujuan: ")
-        )
-    except ValueError:
-        print("Input harus berupa angka.")
-        return
-
-    # 4. Menjalankan Dijkstra
-    print("\n[4] Menjalankan algoritma Dijkstra...")
-
-    algorithm = Dijkstra(graph)
-
-    try:
-        performance = PerformanceMonitor.measure(
-            algorithm.find_shortest_path,
-            start_node,
-            destination
-        )
-    except ValueError as error:
-        print(f"Error: {error}")
-        return
-
-    result = performance["result"]
-
-    # 5. Menampilkan hasil
-    print("\n" + "=" * 55)
-    print("                 HASIL PENCARIAN")
-    print("=" * 55)
-
-    if result["found"]:
-
-        print(f"Node awal    : {start_node}")
-        print(f"Node tujuan  : {destination}")
-
-        print(f"Jumlah node  : {len(result['path'])}")
-
-        print(f"Total cost   : {result['total_cost']}")
-
-        print("\nRute pengiriman:")
-
-        print(" -> ".join(map(str, result["path"])))
-
-    else:
-
-        print("Rute tidak ditemukan.")
-        print("Kedua node mungkin tidak terhubung.")
-
-    print("\n" + "=" * 55)
-    print("              PERFORMANCE PROFILE")
-    print("=" * 55)
+def show_performance(performance):
+    print_header("PERFORMANCE PROFILE")
 
     print(
         f"Waktu eksekusi : "
@@ -104,7 +55,235 @@ def main():
         f"{performance['memory_peak_mb']:.4f} MB"
     )
 
-    print("=" * 55)
+
+def optimize_route(nodes, edges):
+    print_header("OPTIMASI RUTE PENGIRIMAN")
+
+    print("1. Greedy (Dijkstra)")
+    print("2. Divide and Conquer")
+    print("0. Kembali")
+
+    choice = input("\nPilih algoritma: ").strip()
+
+    if choice == "0":
+        return
+
+    # Membangun graph
+    print("\nMembangun graph...")
+
+    graph_builder = GraphBuilder(directed=False)
+    graph = graph_builder.build(nodes, edges)
+
+    start_node = 0
+
+    try:
+        destination = int(input("Masukkan node tujuan: "))
+    except ValueError:
+        print("Input node tujuan harus berupa angka.")
+        return
+
+    # Memilih algoritma
+    if choice == "1":
+        algorithm_name = "Greedy (Dijkstra)"
+        algorithm = Dijkstra(graph)
+        search_function = algorithm.find_shortest_path
+
+    elif choice == "2":
+        algorithm_name = "Divide and Conquer"
+        algorithm = DivideAndConquer(graph, nodes)
+        search_function = algorithm.find_path
+
+    else:
+        print("Pilihan algoritma tidak valid.")
+        return
+
+    # Menjalankan algoritma
+    print(f"\nMenjalankan {algorithm_name}...")
+
+    try:
+        performance = PerformanceMonitor.measure(
+            search_function,
+            start_node,
+            destination
+        )
+
+    except ValueError as error:
+        print(f"Error: {error}")
+        return
+
+    result = performance["result"]
+
+    # Menampilkan hasil
+    print_header("HASIL PENCARIAN RUTE")
+
+    print(f"Algoritma   : {algorithm_name}")
+    print(f"Node awal   : {start_node}")
+    print(f"Node tujuan : {destination}")
+
+    if result["found"]:
+        print(f"Jumlah node : {len(result['path'])}")
+        print(f"Total cost  : {result['total_cost']}")
+
+        print("\nRute pengiriman:")
+        print(" -> ".join(map(str, result["path"])))
+
+    else:
+        print("Rute tidak ditemukan.")
+        print("Kedua node mungkin tidak terhubung.")
+
+    show_performance(performance)
+
+
+
+def optimize_allocation(items):
+    """Menu optimasi pemilihan barang bantuan."""
+
+    print_header("OPTIMASI PEMILIHAN BARANG BANTUAN")
+
+    print("1. Dynamic Programming")
+    print("2. Backtracking")
+    print("0. Kembali")
+
+    choice = input("\nPilih algoritma: ").strip()
+
+    if choice == "0":
+        return
+
+    if choice not in ("1", "2"):
+        print("Pilihan algoritma tidak valid.")
+        return
+
+    try:
+        capacity = int(input("\nMasukkan kapasitas kendaraan (kg): "))
+
+        if capacity < 0:
+            print("Kapasitas tidak boleh negatif.")
+            return
+
+    except ValueError:
+        print("Kapasitas harus berupa angka.")
+        return
+
+    # Memilih algoritma
+    if choice == "1":
+
+        algorithm_name = "Dynamic Programming"
+        algorithm = DynamicProgramming(items)
+        selected_items = items
+
+
+    else:
+        algorithm_name = "Backtracking"
+
+        # Backtracking dibatasi maksimal 20 barang
+        if len(items) <= 20:
+            selected_items = items
+
+        else:
+            print("\nPERINGATAN!")
+            print(f"Dataset memiliki {len(items)} barang.")
+            print("Backtracking hanya disarankan untuk maksimal 20 barang.")
+
+            while True:
+                try:
+                    item_count = int(
+                        input("Masukkan jumlah barang yang ingin diproses (1-20): ")
+                    )
+
+                    if 1 <= item_count <= 20:
+                        selected_items = items[:item_count]
+                        break
+
+                    print("Jumlah barang harus antara 1 sampai 20. Coba lagi.")
+
+                except ValueError:
+                    print("Input harus berupa angka. Coba lagi.")
+
+        algorithm = Backtracking(selected_items)
+
+    # Menjalankan algoritma
+    print(f"\nJumlah barang diproses: {len(selected_items)}")
+    print(f"Menjalankan {algorithm_name}...")
+
+    try:
+        performance = PerformanceMonitor.measure(
+            algorithm.solve,
+            capacity
+        )
+
+    except (ValueError, RecursionError) as error:
+        print(f"Terjadi kesalahan: {error}")
+        return
+
+    result = performance["result"]
+
+    # Menampilkan hasil
+    print_header("HASIL OPTIMASI MUATAN")
+
+    print(f"Algoritma          : {algorithm_name}")
+    print(f"Jumlah barang diuji: {len(selected_items)}")
+    print(f"Kapasitas kendaraan: {capacity} kg")
+    print(f"Jumlah barang dipilih: {len(result['selected_items'])}")
+    print(f"Total berat        : {result['total_weight']} kg")
+    print(f"Total urgency      : {result['total_urgency']}")
+    print(f"Sisa kapasitas     : {result['remaining_capacity']} kg")
+
+    print("\nDaftar barang yang dipilih:")
+
+    if result["selected_items"]:
+
+        print("-" * 75)
+
+        for item in result["selected_items"]:
+            print(
+                f"ID: {item.item_id:<5} "
+                f"Kategori: {item.category:<18} "
+                f"Berat: {item.weight_kg} kg "
+                f"Urgency: {item.urgency_value}"
+            )
+
+        print("-" * 75)
+
+    else:
+        print("Tidak ada barang yang dipilih.")
+
+    show_performance(performance)
+
+def main():
+
+    print_header("DISASTER LOGISTICS OPTIMIZER")
+
+    # Membaca dataset
+    try:
+        nodes, edges, items = load_dataset()
+
+    except Exception as error:
+        print(f"\nGagal membaca dataset: {error}")
+        return
+
+    # Menu utama
+    while True:
+
+        print_header("MENU UTAMA")
+
+        print("1. Optimasi Rute Pengiriman")
+        print("2. Optimasi Pemilihan Barang Bantuan")
+        print("0. Keluar")
+
+        choice = input("\nPilih menu: ").strip()
+
+        if choice == "1":
+            optimize_route(nodes, edges)
+
+        elif choice == "2":
+            optimize_allocation(items)
+
+        elif choice == "0":
+            print("\nTerima kasih telah menggunakan program.")
+            break
+
+        else:
+            print("\nPilihan tidak valid. Silakan coba lagi.")
 
 
 if __name__ == "__main__":
