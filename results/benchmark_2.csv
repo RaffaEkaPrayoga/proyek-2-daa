@@ -1,4 +1,6 @@
-algorithm,execution_time_ms,memory_peak_mb,recursion_depth,objective_value,status
-Greedy - Dijkstra,0.3944999916711822,0.0280303955078125,0,85,Berhasil
-Divide and Conquer,38.50429999874905,0.04449462890625,1,85,Berhasil
-Dynamic Programming,200.31749999907333,0.8048324584960938,0,17204,Berhasil
+size,algorithm,nodes,edges,items,capacity,destination,runs,time_median_ms,time_min_ms,time_max_ms,memory_peak_mb,recursion_depth,objective_value,status,fallback_used,feasible_office,feasible_field
+Sedang,Greedy - Dijkstra,250,379,100,1000,3251,5,0.4371,0.3893,0.4785,0.0256,0,245,Berhasil,False,Layak,Layak
+Sedang,Divide and Conquer,250,379,100,1000,3251,5,0.2963,0.2601,0.3799,0.033,2,245,Berhasil,False,Layak,Layak
+Sedang,Dynamic Programming,250,379,100,1000,3251,5,1.3789,1.3399,1.6622,0.0496,0,17204,Berhasil,False,Layak,Layak
+Sedang,Backtracking,250,379,100,1000,3251,5,0.8007,0.7869,0.8055,0.0323,101,17204,Berhasil,False,Layak,Layak
+Sedang,Backtracking + aturan partner,250,379,100,1000,3251,1,3486.0597,3486.0597,3486.0597,0.0361,94,15707,Berhasil,False,Layak,Tidak layak

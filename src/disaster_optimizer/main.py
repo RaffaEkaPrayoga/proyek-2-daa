@@ -1,3 +1,4 @@
+import sys
 
 from pathlib import Path
 
@@ -141,8 +142,6 @@ def optimize_route(nodes, edges):
 
 
 def optimize_allocation(items):
-    """Menu optimasi pemilihan barang bantuan."""
-
     print_header("OPTIMASI PEMILIHAN BARANG BANTUAN")
 
     print("1. Dynamic Programming")
@@ -180,31 +179,49 @@ def optimize_allocation(items):
     else:
         algorithm_name = "Backtracking"
 
-        # Backtracking dibatasi maksimal 20 barang
-        if len(items) <= 20:
-            selected_items = items
+        selected_items = items
 
-        else:
+        # Kedalaman rekursi Backtracking = jumlah barang + 1, sedangkan
+        # batas rekursi Python (dan batas tugas) adalah 1.000.
+        max_items = sys.getrecursionlimit() - 100
+
+        if len(items) > max_items:
             print("\nPERINGATAN!")
             print(f"Dataset memiliki {len(items)} barang.")
-            print("Backtracking hanya disarankan untuk maksimal 20 barang.")
+            print(
+                "Backtracking rekursif dibatasi sampai "
+                f"{max_items} barang (batas rekursi)."
+            )
 
             while True:
                 try:
                     item_count = int(
-                        input("Masukkan jumlah barang yang ingin diproses (1-20): ")
+                        input(
+                            "Masukkan jumlah barang yang ingin diproses "
+                            f"(1-{max_items}): "
+                        )
                     )
 
-                    if 1 <= item_count <= 20:
+                    if 1 <= item_count <= max_items:
                         selected_items = items[:item_count]
                         break
 
-                    print("Jumlah barang harus antara 1 sampai 20. Coba lagi.")
+                    print(
+                        f"Jumlah barang harus antara 1 sampai {max_items}."
+                    )
 
                 except ValueError:
                     print("Input harus berupa angka. Coba lagi.")
 
-        algorithm = Backtracking(selected_items)
+        use_rules = input(
+            "Terapkan aturan partner mandatory/forbidden? (y/n): "
+        ).strip().lower() == "y"
+
+        algorithm = Backtracking(
+            selected_items,
+            use_constraints=use_rules,
+            time_limit_s=10
+        )
 
     # Menjalankan algoritma
     print(f"\nJumlah barang diproses: {len(selected_items)}")
@@ -251,6 +268,12 @@ def optimize_allocation(items):
 
     else:
         print("Tidak ada barang yang dipilih.")
+
+    if not result.get("completed", True):
+        print(
+            "\nBatas waktu 10 detik tercapai: hasil adalah solusi "
+            "terbaik sementara, bukan solusi optimal terbukti."
+        )
 
     show_performance(performance)
 

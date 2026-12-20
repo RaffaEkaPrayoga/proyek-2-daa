@@ -77,3 +77,74 @@ def test_dp_skips_items_heavier_than_capacity():
 
     assert result["selected_items"] == []
     assert result["total_urgency"] == 0
+
+
+def test_backtracking_bound_reduces_search():
+    import random
+
+    random.seed(3)
+    items = [
+        Item(i + 1, "x", random.randint(1, 20), random.randint(10, 300), 0, 0, 0)
+        for i in range(18)
+    ]
+
+    with_bound = Backtracking(items, use_bound=True, use_constraints=False)
+    without_bound = Backtracking(items, use_bound=False, use_constraints=False)
+
+    a = with_bound.solve(100)
+    b = without_bound.solve(100)
+
+    assert a["total_urgency"] == b["total_urgency"]
+    assert a["nodes_visited"] < b["nodes_visited"]
+
+
+def test_backtracking_partner_rules():
+    items = [
+        Item(1, "x", 10, 100, 0, 2, 0),   # butuh item 2
+        Item(2, "x", 10, 10, 0, 0, 0),
+        Item(3, "x", 10, 90, 0, 0, 1),    # tidak boleh bersama item 1
+    ]
+
+    # Tanpa aturan: ambil item 1 + 3 (190)
+    free = Backtracking(items, use_constraints=False).solve(20)
+    assert free["total_urgency"] == 190
+
+    # Dengan aturan: item 1 harus bersama 2 (110), dan 3 tidak boleh
+    # bersama 1; kapasitas 20 hanya muat 2 barang -> opsi terbaik 110
+    ruled = Backtracking(items, use_constraints=True).solve(20)
+    assert ruled["total_urgency"] == 110
+    assert {i.item_id for i in ruled["selected_items"]} == {1, 2}
+
+
+def test_backtracking_missing_mandatory_partner_is_never_taken():
+    items = [Item(1, "x", 5, 500, 0, 99, 0), Item(2, "x", 5, 10, 0, 0, 0)]
+
+    result = Backtracking(items, use_constraints=True).solve(10)
+
+    assert {i.item_id for i in result["selected_items"]} == {2}
+
+
+def test_backtracking_time_limit_returns_partial_result():
+    import random
+
+    random.seed(5)
+    items = [
+        Item(i + 1, "x", random.randint(1, 20), random.randint(10, 300), 0, 0, 0)
+        for i in range(40)
+    ]
+
+    result = Backtracking(
+        items, use_bound=False, use_constraints=False, time_limit_s=0.05
+    ).solve(200)
+
+    assert result["completed"] is False
+    assert result["total_weight"] <= 200
+
+
+def test_backtracking_rejects_too_many_items():
+    import pytest
+
+    items = [Item(i + 1, "x", 1, 1, 0, 0, 0) for i in range(2000)]
+
+    with pytest.raises(ValueError):
+        Backtracking(items).solve(10)
