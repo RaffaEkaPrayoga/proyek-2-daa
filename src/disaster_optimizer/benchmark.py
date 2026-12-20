@@ -269,21 +269,22 @@ def run_case(choice, all_nodes, all_edges, all_items, destination=None):
          DynamicProgramming(items).solve,
          (capacity,)),
 
-        ("items", "Backtracking",
-         Backtracking(
-             items,
-             use_constraints=False,
-             time_limit_s=BACKTRACKING_TIME_LIMIT_S
-         ).solve,
-         (capacity,)),
 
-        ("items", "Backtracking + aturan partner",
-         Backtracking(
-             items,
-             use_constraints=True,
-             time_limit_s=BACKTRACKING_TIME_LIMIT_S
-         ).solve,
-         (capacity,)),
+        ("items", "Backtracking (pruning kapasitas, sesuai soal)",
+        Backtracking(items, use_bound=False, use_constraints=False,
+                    time_limit_s=BACKTRACKING_TIME_LIMIT_S).solve,
+        (capacity,)),
+
+        ("items", "Backtracking + aturan partner (murni)",
+        Backtracking(items, use_bound=False, use_constraints=True,
+                    time_limit_s=BACKTRACKING_TIME_LIMIT_S).solve,
+        (capacity,)),
+
+        # Tambahan di luar soal, dilaporkan terpisah
+        ("items", "Backtracking + bound (tambahan)",
+        Backtracking(items, use_bound=True, use_constraints=False,
+                    time_limit_s=BACKTRACKING_TIME_LIMIT_S).solve,
+        (capacity,)),
     ]
 
     rows = []

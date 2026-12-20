@@ -1,6 +1,7 @@
 size,algorithm,nodes,edges,items,capacity,destination,runs,time_median_ms,time_min_ms,time_max_ms,memory_peak_mb,recursion_depth,objective_value,status,fallback_used,feasible_office,feasible_field
-Besar,Greedy - Dijkstra,1000,2893,500,5000,748,5,1.0595,0.9635,1.2412,0.1087,0,172,Berhasil,False,Layak,Layak
-Besar,Divide and Conquer,1000,2893,500,5000,748,5,0.8005,0.7829,0.8464,0.143,3,,Rute tidak ditemukan,False,Tidak layak,Tidak layak
-Besar,Dynamic Programming,1000,2893,500,5000,748,5,10.5412,10.2065,11.4452,0.4807,0,90037,Berhasil,False,Layak,Layak
-Besar,Backtracking,1000,2893,500,5000,748,5,3.8019,3.6608,4.4597,0.1945,501,90037,Berhasil,False,Layak,Layak
-Besar,Backtracking + aturan partner,1000,2893,500,5000,748,1,10000.9623,10000.9623,10000.9623,0.2088,492,88539,Batas waktu tercapai (solusi sementara),False,Tidak layak,Tidak layak
+Besar,Greedy - Dijkstra,1000,2893,500,5000,748,5,1.0674,1.0261,1.2087,0.1087,0,172,Berhasil,False,Layak,Layak
+Besar,Divide and Conquer,1000,2893,500,5000,748,5,0.8839,0.8224,1.3639,0.143,3,,Rute tidak ditemukan,False,Tidak layak,Tidak layak
+Besar,Dynamic Programming,1000,2893,500,5000,748,5,10.4501,10.1615,10.9186,0.4807,0,90037,Berhasil,False,Layak,Layak
+Besar,"Backtracking (pruning kapasitas, sesuai soal)",1000,2893,500,5000,748,1,10002.0248,10002.0248,10002.0248,0.3649,501,90034,Batas waktu tercapai (solusi sementara),False,Tidak layak,Tidak layak
+Besar,Backtracking + aturan partner (murni),1000,2893,500,5000,748,1,10003.0388,10003.0388,10003.0388,0.3658,492,88171,Batas waktu tercapai (solusi sementara),False,Tidak layak,Tidak layak
+Besar,Backtracking + bound (tambahan),1000,2893,500,5000,748,5,3.8453,3.7973,4.4156,0.1945,501,90037,Berhasil,False,Layak,Layak

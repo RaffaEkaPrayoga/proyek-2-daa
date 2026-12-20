@@ -1,6 +1,7 @@
 size,algorithm,nodes,edges,items,capacity,destination,runs,time_median_ms,time_min_ms,time_max_ms,memory_peak_mb,recursion_depth,objective_value,status,fallback_used,feasible_office,feasible_field
-Ekstrem,Greedy - Dijkstra,5000,50000,2000,20000,2114,5,23.507,22.5956,24.8583,0.7855,0,220,Berhasil,False,Layak,Layak
-Ekstrem,Divide and Conquer,5000,50000,2000,20000,2114,5,3.4654,3.3908,3.5278,1.2122,4,1719,Berhasil,False,Layak,Layak
-Ekstrem,Dynamic Programming,5000,50000,2000,20000,2114,5,117.665,114.8865,122.3867,5.4942,0,367476,Berhasil,False,Layak,Layak
-Ekstrem,Backtracking,5000,50000,2000,20000,2114,,,,,,,,Tidak dapat diproses: Backtracking rekursif tidak dapat memproses 2000 barang: kedalaman rekursi (n + 1) melewati batas 1000.,False,Tidak layak,Tidak layak
-Ekstrem,Backtracking + aturan partner,5000,50000,2000,20000,2114,,,,,,,,Tidak dapat diproses: Backtracking rekursif tidak dapat memproses 2000 barang: kedalaman rekursi (n + 1) melewati batas 1000.,False,Tidak layak,Tidak layak
+Ekstrem,Greedy - Dijkstra,5000,50000,2000,20000,2114,5,26.1112,24.5452,40.5062,0.7855,0,220,Berhasil,False,Layak,Layak
+Ekstrem,Divide and Conquer,5000,50000,2000,20000,2114,5,3.3901,3.3742,3.6289,1.2122,4,1719,Berhasil,False,Layak,Layak
+Ekstrem,Dynamic Programming,5000,50000,2000,20000,2114,5,108.9772,104.7191,171.258,5.4942,0,367476,Berhasil,False,Layak,Layak
+Ekstrem,"Backtracking (pruning kapasitas, sesuai soal)",5000,50000,2000,20000,2114,,,,,,,,Tidak dapat diproses: Backtracking rekursif tidak dapat memproses 2000 barang: kedalaman rekursi (n + 1) melewati batas 1000.,False,Tidak layak,Tidak layak
+Ekstrem,Backtracking + aturan partner (murni),5000,50000,2000,20000,2114,,,,,,,,Tidak dapat diproses: Backtracking rekursif tidak dapat memproses 2000 barang: kedalaman rekursi (n + 1) melewati batas 1000.,False,Tidak layak,Tidak layak
+Ekstrem,Backtracking + bound (tambahan),5000,50000,2000,20000,2114,,,,,,,,Tidak dapat diproses: Backtracking rekursif tidak dapat memproses 2000 barang: kedalaman rekursi (n + 1) melewati batas 1000.,False,Tidak layak,Tidak layak

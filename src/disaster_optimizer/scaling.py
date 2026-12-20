@@ -1,6 +1,5 @@
 # Sweep ukuran data untuk analisis teoritis vs empiris.
 import csv
-import heapq
 import time
 from pathlib import Path
 
@@ -10,6 +9,7 @@ from disaster_optimizer.algorithms.divide_conquer import DivideAndConquer
 from disaster_optimizer.algorithms.dynamic_programming import DynamicProgramming
 from disaster_optimizer.benchmark import (
     START_NODE,
+    farthest_node,
     select_connected_sample,
 )
 from disaster_optimizer.data.data_loader import DataLoader
@@ -32,26 +32,6 @@ FIELDS = [
 ]
 
 
-def farthest_by_cost(graph, start):
-    distances = {start: 0}
-    queue = [(0, start)]
-
-    while queue:
-        cost, u = heapq.heappop(queue)
-
-        if cost > distances[u]:
-            continue
-
-        for v, edge_cost in graph[u]:
-            new_cost = cost + edge_cost
-
-            if new_cost < distances.get(v, float("inf")):
-                distances[v] = new_cost
-                heapq.heappush(queue, (new_cost, v))
-
-    return max(distances, key=distances.get)
-
-
 def sweep_routing(all_nodes, all_edges):
     rows = []
 
@@ -60,7 +40,7 @@ def sweep_routing(all_nodes, all_edges):
             all_nodes, all_edges, count, None, START_NODE
         )
         graph = GraphBuilder(directed=False).build(nodes, edges)
-        destination = farthest_by_cost(graph, START_NODE)
+        destination = farthest_node(graph, START_NODE)
 
         algorithms = [
             ("Dijkstra", Dijkstra(graph).find_shortest_path),

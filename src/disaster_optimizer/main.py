@@ -96,7 +96,7 @@ def optimize_route(nodes, edges):
 
     elif choice == "2":
         algorithm_name = "Divide and Conquer"
-        algorithm = DivideAndConquer(graph, nodes)
+        algorithm = DivideAndConquer(graph, nodes, allow_fallback=False)
         search_function = algorithm.find_path
 
     else:
@@ -135,7 +135,14 @@ def optimize_route(nodes, edges):
 
     else:
         print("Rute tidak ditemukan.")
-        print("Kedua node mungkin tidak terhubung.")
+        if choice == "2":
+            print(
+                "Divide and Conquer murni tidak menemukan rute lewat "
+                "partisi. Coba Dijkstra untuk membandingkan: rute "
+                "mungkin tetap ada."
+            )
+        else:
+            print("Kedua node mungkin tidak terhubung.")
 
     show_performance(performance)
 
@@ -219,6 +226,7 @@ def optimize_allocation(items):
 
         algorithm = Backtracking(
             selected_items,
+            use_bound=False,
             use_constraints=use_rules,
             time_limit_s=10
         )
