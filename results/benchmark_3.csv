@@ -1,4 +1,4 @@
-algorithm,execution_time_ms,memory_peak_mb,objective_value,status
-Greedy - Dijkstra,5.4358000052161515,0.13775634765625,446,Berhasil
-Divide and Conquer,126.29069999820786,0.15740966796875,inf,Tidak ditemukan
-Dynamic Programming,6029.667399998289,19.297386169433594,90037,Berhasil
+algorithm,execution_time_ms,memory_peak_mb,recursion_depth,objective_value,status
+Greedy - Dijkstra,7.572599992272444,0.14806365966796875,0,269,Berhasil
+Divide and Conquer,670.4946999961976,0.1878814697265625,2,655,Berhasil
+Dynamic Programming,6043.790099996841,19.297386169433594,0,90037,Berhasil

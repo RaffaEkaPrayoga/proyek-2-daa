@@ -55,6 +55,11 @@ def show_performance(performance):
         f"{performance['memory_peak_mb']:.4f} MB"
     )
 
+    print(
+        f"Kedalaman rekursi: "
+        f"{performance['recursion_depth']}"
+    )
+
 
 def optimize_route(nodes, edges):
     print_header("OPTIMASI RUTE PENGIRIMAN")

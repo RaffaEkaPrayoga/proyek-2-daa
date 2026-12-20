@@ -256,6 +256,7 @@ def run_benchmark():
                 "algorithm": name,
                 "execution_time_ms": performance["execution_time_ms"],
                 "memory_peak_mb": performance["memory_peak_mb"],
+                "recursion_depth": performance["recursion_depth"],
                 "objective_value": result["total_cost"],
                 "status": "Berhasil" if result["found"] else "Tidak ditemukan"
             })
@@ -303,6 +304,7 @@ def run_benchmark():
                 "execution_time_ms": performance["execution_time_ms"],
                 "memory_peak_mb": performance["memory_peak_mb"],
                 "objective_value": result["total_urgency"],
+                "recursion_depth": performance["recursion_depth"],
                 "status": "Berhasil"
             })
 
@@ -320,6 +322,7 @@ def run_benchmark():
             "algorithm",
             "execution_time_ms",
             "memory_peak_mb",
+            "recursion_depth",
             "objective_value",
             "status"
         ]

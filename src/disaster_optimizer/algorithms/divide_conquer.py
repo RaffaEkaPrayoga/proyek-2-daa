@@ -1,8 +1,9 @@
-
 from disaster_optimizer.algorithms.dijkstra import Dijkstra
+from disaster_optimizer.utils.performance import RecursionTracker
 
 
 class DivideAndConquer:
+
     def __init__(self, graph, nodes, min_partition_size=2):
         self.graph = graph
         self.nodes = nodes
@@ -12,8 +13,12 @@ class DivideAndConquer:
             node.node_id: node for node in nodes
         }
 
-    def _shortest_path_in_partition(self, node_ids, start, destination):
-        # Membuat subgraph hanya dari node pada wilayah tertentu
+        # Tracker kedalaman rekursi
+        self.recursion_tracker = RecursionTracker()
+
+    def _shortest_path_in_partition(
+        self, node_ids, start, destination
+    ):
         node_ids = set(node_ids)
 
         subgraph = {
@@ -37,11 +42,15 @@ class DivideAndConquer:
 
         return result
 
-    def _solve(self, node_ids, start, destination):
+    def _solve(
+        self, node_ids, start, destination, depth=1
+    ):
+        # Catat kedalaman rekursi saat ini
+        self.recursion_tracker.record(depth)
+
         if start not in node_ids or destination not in node_ids:
             return None
 
-        # Kondisi dasar: tujuan sama dengan titik awal
         if start == destination:
             return {
                 "found": True,
@@ -49,13 +58,11 @@ class DivideAndConquer:
                 "total_cost": 0
             }
 
-        # Kondisi dasar: wilayah sudah kecil
         if len(node_ids) <= self.min_partition_size:
             return self._shortest_path_in_partition(
                 node_ids, start, destination
             )
 
-        # Membagi node berdasarkan koordinat x
         sorted_nodes = sorted(
             node_ids,
             key=lambda node_id: self.node_map[node_id].x
@@ -66,15 +73,16 @@ class DivideAndConquer:
         left_nodes = set(sorted_nodes[:middle])
         right_nodes = set(sorted_nodes[middle:])
 
-        # Jika kedua node berada di wilayah yang sama,
-        # lanjutkan pembagian pada wilayah tersebut
         if start in left_nodes and destination in left_nodes:
-            return self._solve(left_nodes, start, destination)
+            return self._solve(
+                left_nodes, start, destination, depth + 1
+            )
 
         if start in right_nodes and destination in right_nodes:
-            return self._solve(right_nodes, start, destination)
+            return self._solve(
+                right_nodes, start, destination, depth + 1
+            )
 
-        # Jika berbeda wilayah, cari jalur penghubung
         best_result = None
 
         for left_node in left_nodes:
@@ -119,34 +127,39 @@ class DivideAndConquer:
 
         return best_result
 
-
     def find_path(self, start, destination):
 
+        # Reset sebelum setiap pengujian
+        self.recursion_tracker.reset()
+
         if start not in self.node_map:
-            raise ValueError(f"Node awal {start} tidak ditemukan.")
+            raise ValueError(
+                f"Node awal {start} tidak ditemukan."
+            )
 
         if destination not in self.node_map:
-            raise ValueError(f"Node tujuan {destination} tidak ditemukan.")
+            raise ValueError(
+                f"Node tujuan {destination} tidak ditemukan."
+            )
 
-        # Mencoba pencarian menggunakan Divide and Conquer
         result = self._solve(
             set(self.node_map.keys()),
             start,
             destination
         )
 
-        # Jika D&C gagal, gunakan Dijkstra sebagai fallback
         if result is None:
 
             print(
                 "\nDivide and Conquer tidak menemukan jalur "
                 "melalui partisi."
             )
-            print("Menggunakan Dijkstra sebagai pencarian cadangan...")
+            print(
+                "Menggunakan Dijkstra sebagai pencarian cadangan..."
+            )
 
             result = Dijkstra(self.graph).find_shortest_path(
-                start,
-                destination
+                start, destination
             )
 
             result["fallback_used"] = True
