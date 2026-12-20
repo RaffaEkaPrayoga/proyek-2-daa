@@ -1,5 +1,8 @@
+import numpy as np
+
 
 class DynamicProgramming:
+
     def __init__(self, items):
         self.items = items
 
@@ -7,34 +10,51 @@ class DynamicProgramming:
         if capacity < 0:
             raise ValueError("Kapasitas tidak boleh negatif.")
 
-        # Menyimpan nilai maksimum untuk setiap kapasitas
-        dp = [0] * (capacity + 1)
+        # dp[w] = nilai maksimum dengan kapasitas w
+        dp = np.zeros(capacity + 1, dtype=np.int64)
 
-        # Menyimpan pilihan barang untuk rekonstruksi hasil
-        selected = [[False] * (capacity + 1)
-                    for _ in range(len(self.items))]
+        # decisions[i] = bit keputusan barang i untuk semua kapasitas
+        decisions = []
 
-        for i, item in enumerate(self.items):
+        for item in self.items:
             weight = item.weight_kg
             value = item.urgency_value
 
             if weight <= 0:
                 raise ValueError("Berat barang harus lebih dari 0.")
 
-            # Iterasi mundur agar setiap barang hanya dipakai sekali
-            for current_capacity in range(capacity, weight - 1, -1):
-                new_value = dp[current_capacity - weight] + value
+            # Barang lebih berat dari kapasitas: tidak pernah diambil
+            if weight > capacity:
+                decisions.append(None)
+                continue
 
-                if new_value > dp[current_capacity]:
-                    dp[current_capacity] = new_value
-                    selected[i][current_capacity] = True
+            # Nilai jika barang diambil, dihitung dari dp SEBELUM diperbarui
+            # (menjamin setiap barang hanya dipakai satu kali)
+            candidate = dp[: capacity + 1 - weight] + value
+            improved = candidate > dp[weight:]
 
-        # Rekonstruksi barang yang dipilih
+            dp[weight:] = np.where(improved, candidate, dp[weight:])
+
+            row = np.zeros(capacity + 1, dtype=bool)
+            row[weight:] = improved
+            decisions.append(np.packbits(row))
+
+        # Rekonstruksi barang yang dipilih (dari barang terakhir)
         selected_items = []
         remaining_capacity = capacity
 
         for i in range(len(self.items) - 1, -1, -1):
-            if selected[i][remaining_capacity]:
+            bits = decisions[i]
+
+            if bits is None:
+                continue
+
+            taken = (
+                bits[remaining_capacity >> 3]
+                >> (7 - (remaining_capacity & 7))
+            ) & 1
+
+            if taken:
                 item = self.items[i]
                 selected_items.append(item)
                 remaining_capacity -= item.weight_kg
@@ -46,6 +66,6 @@ class DynamicProgramming:
         return {
             "selected_items": selected_items,
             "total_weight": total_weight,
-            "total_urgency": dp[capacity],
-            "remaining_capacity": capacity - total_weight
+            "total_urgency": int(dp[capacity]),
+            "remaining_capacity": capacity - total_weight,
         }
