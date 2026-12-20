@@ -1,4 +1,4 @@
-
+from collections import deque
 from pathlib import Path
 import csv
 
@@ -12,6 +12,93 @@ from disaster_optimizer.algorithms.backtracking import Backtracking
 
 from disaster_optimizer.utils.performance import PerformanceMonitor
 
+
+def select_connected_sample(
+    all_nodes,
+    all_edges,
+    node_count,
+    edge_count,
+    start_node=0
+):
+    valid_node_ids = {node.node_id for node in all_nodes}
+
+    if start_node not in valid_node_ids:
+        raise ValueError(f"Node awal {start_node} tidak ditemukan.")
+
+    # Membuat adjacency list sementara
+    adjacency = {
+        node_id: [] for node_id in valid_node_ids
+    }
+
+    for edge in all_edges:
+        if edge.source not in valid_node_ids:
+            continue
+
+        if edge.destination not in valid_node_ids:
+            continue
+
+        adjacency[edge.source].append(
+            (edge.destination, edge)
+        )
+
+        # Mengikuti asumsi graph tidak berarah
+        adjacency[edge.destination].append(
+            (edge.source, edge)
+        )
+
+    # BFS untuk mencari node yang saling terhubung
+    visited = {start_node}
+    queue = deque([start_node])
+
+    # Edge yang membentuk koneksi BFS
+    tree_edges = []
+
+    while queue and len(visited) < node_count:
+
+        current = queue.popleft()
+
+        for neighbor, edge in adjacency[current]:
+
+            if neighbor not in visited:
+
+                visited.add(neighbor)
+                queue.append(neighbor)
+
+                tree_edges.append(edge)
+
+                if len(visited) >= node_count:
+                    break
+
+    # Mengambil objek node berdasarkan ID hasil BFS
+    selected_nodes = [
+        node for node in all_nodes
+        if node.node_id in visited
+    ]
+
+    # Mengambil semua edge yang kedua ujungnya
+    # berada dalam kumpulan node terpilih
+    candidate_edges = [
+        edge for edge in all_edges
+        if edge.source in visited
+        and edge.destination in visited
+    ]
+
+    if edge_count is None:
+        selected_edges = candidate_edges
+
+    else:
+        # Dahulukan edge pohon BFS agar konektivitas terjaga
+        selected_edges = list(tree_edges)
+
+        for edge in candidate_edges:
+
+            if edge not in selected_edges:
+                selected_edges.append(edge)
+
+            if len(selected_edges) >= edge_count:
+                break
+
+    return selected_nodes, selected_edges
 
 def run_benchmark():
     project_root = Path(__file__).resolve().parents[2]
@@ -69,14 +156,13 @@ def run_benchmark():
     node_ids = {node.node_id for node in nodes}
 
     # Mengambil edges yang kedua ujungnya termasuk node terpilih
-    valid_edges = [
-        edge for edge in all_edges
-        if edge.source in node_ids
-        and edge.destination in node_ids
-    ]
-
-    if config["edge_count"] is not None:
-        valid_edges = valid_edges[:config["edge_count"]]
+    nodes, valid_edges = select_connected_sample(
+        all_nodes=all_nodes,
+        all_edges=all_edges,
+        node_count=config["node_count"],
+        edge_count=config["edge_count"],
+        start_node=0
+    )
 
     items = all_items[:config["item_count"]]
 
@@ -92,17 +178,47 @@ def run_benchmark():
         nodes, valid_edges
     )
 
+    
     start_node = 0
 
-    try:
-        destination = int(input("Masukkan node tujuan: "))
-    except ValueError:
-        print("Node tujuan harus berupa angka.")
-        return
+    # Menampilkan daftar node yang tersedia
+    available_nodes = sorted(graph.keys())
 
-    if start_node not in graph or destination not in graph:
-        print("Node awal atau tujuan tidak tersedia.")
-        return
+    print("\nNode yang tersedia dalam dataset:")
+    print(f"Jumlah node tersedia: {len(available_nodes)}")
+    print(f"ID node terkecil    : {min(available_nodes)}")
+    print(f"ID node terbesar    : {max(available_nodes)}")
+
+    print("\nBeberapa ID node yang tersedia:")
+    print(available_nodes[:30])
+
+    # Meminta input sampai valid
+    while True:
+
+        try:
+            destination = int(
+                input("\nMasukkan node tujuan: ")
+            )
+
+            if destination not in graph:
+                print(
+                    f"Node {destination} tidak tersedia "
+                    "dalam sampel pengujian."
+                )
+                continue
+
+            if destination == start_node:
+                print("Node tujuan tidak boleh sama dengan node awal.")
+                continue
+
+            break
+
+        except ValueError:
+            print("Node tujuan harus berupa angka.")
+
+    print(f"\nNode awal   : {start_node}")
+    print(f"Node tujuan : {destination}")
+
 
     results = []
 
@@ -126,6 +242,10 @@ def run_benchmark():
             )
 
             result = performance["result"]
+            if result.get("fallback_used", False):
+                print("Metode          : Dijkstra (fallback)")
+            else:
+                print("Metode          : Divide and Conquer")
 
             print(f"Rute ditemukan : {result['found']}")
             print(f"Total cost     : {result['total_cost']}")

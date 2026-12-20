@@ -119,26 +119,40 @@ class DivideAndConquer:
 
         return best_result
 
+
     def find_path(self, start, destination):
+
         if start not in self.node_map:
             raise ValueError(f"Node awal {start} tidak ditemukan.")
 
         if destination not in self.node_map:
-            raise ValueError(
-                f"Node tujuan {destination} tidak ditemukan."
-            )
+            raise ValueError(f"Node tujuan {destination} tidak ditemukan.")
 
+        # Mencoba pencarian menggunakan Divide and Conquer
         result = self._solve(
             set(self.node_map.keys()),
             start,
             destination
         )
 
+        # Jika D&C gagal, gunakan Dijkstra sebagai fallback
         if result is None:
-            return {
-                "found": False,
-                "path": [],
-                "total_cost": float("inf")
-            }
+
+            print(
+                "\nDivide and Conquer tidak menemukan jalur "
+                "melalui partisi."
+            )
+            print("Menggunakan Dijkstra sebagai pencarian cadangan...")
+
+            result = Dijkstra(self.graph).find_shortest_path(
+                start,
+                destination
+            )
+
+            result["fallback_used"] = True
+
+            return result
+
+        result["fallback_used"] = False
 
         return result
