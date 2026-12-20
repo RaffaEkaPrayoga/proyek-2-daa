@@ -87,3 +87,37 @@ def test_divide_and_conquer():
     assert result["found"] is True
     assert result["total_cost"] == 9
     assert result["path"] == [0, 1, 2, 3]
+
+def test_divide_and_conquer_never_cheaper_than_dijkstra():
+    # Rute D&C harus valid dan tidak pernah lebih murah dari optimum Dijkstra.
+    nodes = [
+        Node(0, 1, 0, 0, 0),
+        Node(1, 1, 1, 0, 0),
+        Node(2, 2, 10, 0, 0),
+        Node(3, 2, 11, 0, 0),
+    ]
+    graph = {
+        0: [(1, 2), (3, 20)],
+        1: [(0, 2), (2, 3)],
+        2: [(1, 3), (3, 4)],
+        3: [(2, 4), (0, 20)],
+    }
+
+    dc_result = DivideAndConquer(graph, nodes).find_path(0, 3)
+    dj_result = Dijkstra(graph).find_shortest_path(0, 3)
+
+    assert dc_result["found"] is True
+    assert dc_result["total_cost"] >= dj_result["total_cost"]
+    assert dc_result["path"][0] == 0 and dc_result["path"][-1] == 3
+
+
+def test_divide_and_conquer_without_fallback_reports_not_found():
+    nodes = [Node(0, 1, 0, 0, 0), Node(1, 1, 5, 0, 0)]
+    graph = {0: [], 1: []}
+
+    result = DivideAndConquer(
+        graph, nodes, allow_fallback=False
+    ).find_path(0, 1)
+
+    assert result["found"] is False
+    assert result["fallback_used"] is False

@@ -242,10 +242,12 @@ def run_benchmark():
             )
 
             result = performance["result"]
-            if result.get("fallback_used", False):
+            fallback_used = result.get("fallback_used", False)
+
+            if fallback_used:
                 print("Metode          : Dijkstra (fallback)")
             else:
-                print("Metode          : Divide and Conquer")
+                print(f"Metode          : {name}")
 
             print(f"Rute ditemukan : {result['found']}")
             print(f"Total cost     : {result['total_cost']}")
@@ -258,7 +260,12 @@ def run_benchmark():
                 "memory_peak_mb": performance["memory_peak_mb"],
                 "recursion_depth": performance["recursion_depth"],
                 "objective_value": result["total_cost"],
-                "status": "Berhasil" if result["found"] else "Tidak ditemukan"
+                "status": (
+                    "Berhasil (fallback Dijkstra)" if fallback_used
+                    else "Berhasil" if result["found"]
+                    else "Tidak ditemukan"
+                ),
+                "fallback_used": fallback_used
             })
 
         except Exception as error:
@@ -271,7 +278,6 @@ def run_benchmark():
         ("Dynamic Programming", DynamicProgramming(items).solve)
     ]
 
-    # Backtracking sangat mahal untuk jumlah barang besar.
     # Untuk sementara, batasi pengujian sampai 20 barang.
     if len(items) <= 20:
         allocation_algorithms.append(
@@ -305,7 +311,8 @@ def run_benchmark():
                 "memory_peak_mb": performance["memory_peak_mb"],
                 "objective_value": result["total_urgency"],
                 "recursion_depth": performance["recursion_depth"],
-                "status": "Berhasil"
+                "status": "Berhasil",
+                "fallback_used": False
             })
 
         except Exception as error:
@@ -324,7 +331,8 @@ def run_benchmark():
             "memory_peak_mb",
             "recursion_depth",
             "objective_value",
-            "status"
+            "status",
+            "fallback_used"
         ]
 
         writer = csv.DictWriter(file, fieldnames=fieldnames)
