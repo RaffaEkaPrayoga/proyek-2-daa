@@ -1,5 +1,8 @@
 from disaster_optimizer.algorithms.dijkstra import Dijkstra
 from disaster_optimizer.algorithms.divide_conquer import DivideAndConquer
+from disaster_optimizer.algorithms.divide_conquer_hybrid import (
+    HybridDivideAndConquer,
+)
 from disaster_optimizer.models.routing import Node
 
 
@@ -88,35 +91,40 @@ def test_divide_and_conquer():
     assert result["total_cost"] == 9
     assert result["path"] == [0, 1, 2, 3]
 
-def test_divide_and_conquer_never_cheaper_than_dijkstra():
-    # Rute D&C harus valid dan tidak pernah lebih murah dari optimum Dijkstra.
-    nodes = [
-        Node(0, 1, 0, 0, 0),
-        Node(1, 1, 1, 0, 0),
-        Node(2, 2, 10, 0, 0),
-        Node(3, 2, 11, 0, 0),
-    ]
-    graph = {
-        0: [(1, 2), (3, 20)],
-        1: [(0, 2), (2, 3)],
-        2: [(1, 3), (3, 4)],
-        3: [(2, 4), (0, 20)],
-    }
+def test_divide_and_conquer_matches_dijkstra_on_random_graphs():
+    import random
 
-    dc_result = DivideAndConquer(graph, nodes).find_path(0, 3)
-    dj_result = Dijkstra(graph).find_shortest_path(0, 3)
+    rng = random.Random(7)
 
-    assert dc_result["found"] is True
-    assert dc_result["total_cost"] >= dj_result["total_cost"]
-    assert dc_result["path"][0] == 0 and dc_result["path"][-1] == 3
+    for _ in range(300):
+        n = rng.randint(2, 40)
+        nodes = [Node(i, 0, rng.random(), 0, 0) for i in range(n)]
+        graph = {i: [] for i in range(n)}
+        for _ in range(rng.randint(0, 3 * n)):
+            u, v, c = rng.randrange(n), rng.randrange(n), rng.randint(0, 50)
+            graph[u].append((v, c))
+            graph[v].append((u, c))
+
+        expected = Dijkstra(graph).find_shortest_path(0, n - 1)
+        result = DivideAndConquer(
+            graph, nodes, leaf_size=rng.randint(1, 8)
+        ).find_path(0, n - 1)
+
+        assert result["found"] == expected["found"]
+        assert result["total_cost"] == expected["total_cost"]
+        if result["found"]:
+            path = result["path"]
+            assert path[0] == 0 and path[-1] == n - 1
+            assert sum(
+                min(c for v, c in graph[a] if v == b)
+                for a, b in zip(path, path[1:])
+            ) == result["total_cost"]
 
 
-def test_divide_and_conquer_without_fallback_reports_not_found():
+def test_hybrid_without_fallback_reports_not_found():
     nodes = [Node(0, 1, 0, 0, 0), Node(1, 1, 5, 0, 0)]
-    graph = {0: [], 1: []}
-
-    result = DivideAndConquer(
-        graph, nodes, allow_fallback=False
+    result = HybridDivideAndConquer(
+        {0: [], 1: []}, nodes, allow_fallback=False
     ).find_path(0, 1)
 
     assert result["found"] is False

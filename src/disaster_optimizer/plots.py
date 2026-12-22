@@ -70,192 +70,101 @@ def max_deviation_pct(y, predicted):
 
 
 def plot_routing(rows, output_dir, report):
-    dijkstra = pick(rows, "routing", "Dijkstra")
-    dc_all = pick(rows, "routing", "Divide and Conquer")
-    dc = [r for r in dc_all if r["found"]]
-
-    def x_model(r):
-        return (r["nodes"] + r["edges"]) * math.log2(r["nodes"])
-
+    data = {
+        name: pick(rows, "routing", name)
+        for name in ("Dijkstra", "Divide and Conquer")
+    }
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
+    report.append("## Rute\n")
+    report.append("| Model | c (ms) | R² | Simpangan maks |")
+    report.append("|---|---|---|---|")
 
-    ax = axes[0]
-    results = {}
+    for (name, group), color in zip(data.items(), ("tab:blue", "tab:orange")):
+        x = np.array([
+            (r["nodes"] + r["edges"]) * math.log2(r["nodes"]) for r in group
+        ])
+        t = np.array([r["time_median_ms"] for r in group])
+        c, r2 = fit_through_origin(x, t)
+        axes[0].scatter(x, t, color=color, label=f"{name} terukur")
+        axes[0].plot(x, c * x, "--", color=color,
+                     label=f"c·(V+E)·log₂V, R²={r2:.3f}")
+        report.append(f"| {name}: c·(V+E)·log₂V | {c:.3e} | {r2:.3f} | "
+                      f"{max_deviation_pct(t, c * x):.0f}% |")
+        axes[1].plot([r["nodes"] + r["edges"] for r in group],
+                     [r["memory_peak_mb"] for r in group], "o-",
+                     color=color, label=name)
 
-    x_d = [x_model(r) for r in dijkstra]
-    y_d = [r["time_median_ms"] for r in dijkstra]
-    c, r2 = fit_through_origin(x_d, y_d)
-    results["Dijkstra"] = (c, r2, max_deviation_pct(y_d, c * np.array(x_d)))
-
-    ax.scatter(x_d, y_d, color="tab:blue", label="Dijkstra (terukur)",
-               zorder=3)
-    grid = np.linspace(0, max(x_d) * 1.05, 50)
-    ax.plot(grid, c * grid, "--", color="tab:blue",
-            label=f"teori c·(V+E)·log₂V, R²={r2:.3f}")
-
-    # D&C: dibedakan menurut kedalaman rekursi saat jalur terpecah
-    markers = {1: "o", 2: "s", 3: "^", 4: "D"}
-    for depth in sorted({int(r["recursion_depth"]) for r in dc}):
-        group = [r for r in dc if int(r["recursion_depth"]) == depth]
-        ax.scatter(
-            [x_model(r) for r in group],
-            [r["time_median_ms"] for r in group],
-            color="tab:orange", marker=markers.get(depth, "o"),
-            label=f"D&C (terukur), kedalaman {depth}", zorder=3,
+    dc = data["Divide and Conquer"]
+    checks = np.array([r["nodes_visited"] for r in dc])
+    t = np.array([r["time_median_ms"] for r in dc])
+    c, r2 = fit_through_origin(checks, t)
+    report.append(f"| D&C: c·(pemeriksaan edge) | {c:.3e} | {r2:.3f} | "
+                  f"{max_deviation_pct(t, c * checks):.0f}% |")
+    report.append("")
+    report.append("| V | E | Dijkstra ms | D&C ms | Cek edge D&C | Cek/E | "
+                  "Kedalaman | Cost Dijkstra | Cost D&C |")
+    report.append("|---|---|---|---|---|---|---|---|---|")
+    for d, q in zip(data["Dijkstra"], dc):
+        report.append(
+            f"| {int(d['nodes'])} | {int(d['edges'])} | "
+            f"{d['time_median_ms']:.2f} | {q['time_median_ms']:.2f} | "
+            f"{int(q['nodes_visited'])} | "
+            f"{q['nodes_visited'] / q['edges']:.2f} | "
+            f"{int(q['recursion_depth'])} | {int(d['objective_value'])} | "
+            f"{int(q['objective_value'])} |"
         )
+    report.append("")
 
-    for r in dc_all:
-        if not r["found"]:
-            ax.scatter([x_model(r)], [r["time_median_ms"]], marker="x",
-                       color="gray", zorder=3, label="D&C gagal (tidak ada rute)")
-
-    # Fit D&C (hanya untuk tabel ringkasan)
-    x_q = [x_model(r) for r in dc]
-    y_q = [r["time_median_ms"] for r in dc]
-    c_q, r2_q = fit_through_origin(x_q, y_q)
-    results["Divide and Conquer"] = (
-        c_q, r2_q, max_deviation_pct(y_q, c_q * np.array(x_q))
-    )
-
-    ax.set_xlabel("(V + E) · log₂ V")
-    ax.set_ylabel("Waktu median (ms)")
-    ax.set_title("Rute: waktu vs model teoretis O((V+E) log V)")
-    ax.legend(fontsize=7)
-    ax.grid(alpha=0.3)
-
-    ax = axes[1]
-    v = np.array([r["nodes"] for r in dijkstra], dtype=float)
-    e = np.array([r["edges"] for r in dijkstra], dtype=float)
-    y = np.array([r["memory_peak_mb"] for r in dijkstra])
-    a_v, b_e, predicted, r2 = fit_two_terms(v, e, y)
-    results["Dijkstra memori = a·V + b·E"] = (
-        a_v, r2, max_deviation_pct(y, predicted)
-    )
-
-    order = np.argsort(v + e)
-    ax.plot((v + e)[order], y[order], "o-", color="tab:blue",
-            label="Dijkstra (terukur)")
-    ax.plot((v + e)[order], predicted[order], "x--", color="tab:blue",
-            label=f"teori a·V + b·E, R²={r2:.3f}")
-    ax.scatter(
-        [r["nodes"] + r["edges"] for r in dc],
-        [r["memory_peak_mb"] for r in dc],
-        color="tab:orange", label="D&C (terukur)", zorder=3,
-    )
-    ax.set_xlabel("V + E")
-    ax.set_ylabel("Peak memory (MB)")
-    ax.set_title("Rute: memori vs O(V+E)")
-    ax.legend(fontsize=7)
-    ax.grid(alpha=0.3)
-
+    for ax, xlabel, ylabel in (
+        (axes[0], "(V+E)·log₂V", "Waktu median (ms)"),
+        (axes[1], "V + E", "Peak memory (MB)"),
+    ):
+        ax.set_xlabel(xlabel)
+        ax.set_ylabel(ylabel)
+        ax.legend(fontsize=7)
+        ax.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(output_dir / "grafik_rute.png", dpi=150)
     plt.close(fig)
 
-    report.append("## Rute (Dijkstra dan Divide and Conquer)\n")
-    report.append("| Model | c | R² | Simpangan maks |")
-    report.append("|---|---|---|---|")
-    for name, (c, r2, dev) in results.items():
-        report.append(f"| {name} | {c:.3e} | {r2:.3f} | {dev:.0f}% |")
-    report.append("")
-    report.append(f"Dijkstra memori: a = {a_v:.3e} MB/simpul, "
-                  f"b = {b_e:.3e} MB/edge.")
-    report.append("")
-    report.append("| V | E | Dijkstra (ms) | D&C (ms) | D&C / Dijkstra (waktu) | "
-                  "Kedalaman D&C | D&C menemukan rute | Cost D&C / Dijkstra |")
-    report.append("|---|---|---|---|---|---|---|---|")
-    for d, q in zip(dijkstra, dc_all):
-        ratio = (
-            f"{q['objective_value'] / d['objective_value']:.2f}"
-            if q["found"] else "-"
-        )
-        report.append(
-            f"| {int(d['nodes'])} | {int(d['edges'])} | "
-            f"{d['time_median_ms']:.2f} | {q['time_median_ms']:.2f} | "
-            f"{q['time_median_ms'] / d['time_median_ms']:.2f} | "
-            f"{int(q['recursion_depth'])} | "
-            f"{'ya' if q['found'] else 'tidak'} | {ratio} |"
-        )
-    report.append("")
-
 
 def plot_dp(rows, output_dir, report):
-    data = pick(rows, "dp")
-    x = np.array([r["n_items"] * r["capacity"] for r in data], dtype=float)
-    t = np.array([r["time_median_ms"] for r in data])
-    m = np.array([r["memory_peak_mb"] for r in data])
-    w = np.array([r["capacity"] for r in data], dtype=float)
-
-    c_time, r2_time = fit_through_origin(x, t)
-
-    n_items = np.array([r["n_items"] for r in data], dtype=float)
-    c2, d2, pred_time2, r2_time2 = fit_two_terms(x, n_items, t)
-
-    # Memori: a * (n*W) + b * W  (tabel bit + satu baris nilai DP)
-    design = np.column_stack([x, w])
-    (a, b), *_ = np.linalg.lstsq(design, m, rcond=None)
-    predicted_mem = design @ np.array([a, b])
-    r2_mem = r_squared(m, predicted_mem)
-
-    a_theory = (1 / 8) / MB       # 1 bit per sel, dalam MB
-    a_old = 8 / MB                # 8 byte per sel (list Python, versi lama)
-
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
+    report.append("## Dynamic Programming\n")
+    report.append("| Versi | c (ms/sel) | R² waktu | Memori teori maks (MB) | "
+                  "Memori terukur maks (MB) |")
+    report.append("|---|---|---|---|---|")
 
-    ax = axes[0]
-    ax.scatter(x / 1e6, t, color="tab:green", label="terukur", zorder=3)
-    grid = np.linspace(0, x.max() * 1.05, 50)
-    ax.plot(grid / 1e6, c_time * grid, "--", color="tab:green",
-            label=f"teori c·N·W, R²={r2_time:.3f}")
-    ax.scatter(x / 1e6, pred_time2, marker="x", color="black", zorder=4,
-               label=f"teori + biaya per barang c·N·W + d·N, R²={r2_time2:.3f}")
-    ax.set_xlabel("N × W (juta sel tabel)")
-    ax.set_ylabel("Waktu median (ms)")
-    ax.set_title("Dynamic Programming: waktu vs O(N·W)")
-    ax.legend(fontsize=8)
-    ax.grid(alpha=0.3)
+    for name, color, bytes_per_cell in (
+        ("DP tabel 2D", "tab:red", 4), ("DP hemat", "tab:green", 1 / 8),
+    ):
+        data = pick(rows, "dp", name)
+        x = np.array([r["n_items"] * r["capacity"] for r in data])
+        t = np.array([r["time_median_ms"] for r in data])
+        m = np.array([r["memory_peak_mb"] for r in data])
+        c, r2 = fit_through_origin(x, t)
+        grid = np.linspace(0, x.max(), 50)
+        axes[0].scatter(x / 1e6, t, color=color, label=f"{name} terukur")
+        axes[0].plot(grid / 1e6, c * grid, "--", color=color,
+                     label=f"c·N·W, R²={r2:.3f}")
+        axes[1].scatter(x / 1e6, m, color=color, label=f"{name} terukur")
+        axes[1].plot(grid / 1e6, grid * bytes_per_cell / MB, "--",
+                     color=color, label=f"teori {name}")
+        report.append(
+            f"| {name} | {c:.3e} | {r2:.3f} | "
+            f"{x.max() * bytes_per_cell / MB:.2f} | {m.max():.2f} |"
+        )
+    report.append("")
 
-    ax = axes[1]
-    ax.scatter(x / 1e6, m, color="tab:green", label="terukur", zorder=3)
-    ax.plot(grid / 1e6, a_theory * grid, "--", color="tab:green",
-            label="teori 1 bit/sel (N·W/8)")
-    ax.plot(grid / 1e6, a_old * grid, ":", color="tab:red",
-            label="teori 8 byte/sel (versi list lama)")
-    ax.set_xlabel("N × W (juta sel tabel)")
-    ax.set_ylabel("Peak memory (MB)")
-    ax.set_title("Dynamic Programming: memori vs O(N·W)")
-    ax.axhline(64, color="gray", linestyle="-.", linewidth=0.8)
-    ax.annotate("batas HP 64 MB", (0, 64), textcoords="offset points",
-                xytext=(4, 3), fontsize=7, color="gray")
-    ax.legend(fontsize=8)
-    ax.grid(alpha=0.3)
-
+    axes[1].axhline(64, color="gray", linestyle="-.", label="batas HP 64 MB")
+    for ax, ylabel in zip(axes, ("Waktu median (ms)", "Peak memory (MB)")):
+        ax.set_xlabel("N × W (juta sel)")
+        ax.set_ylabel(ylabel)
+        ax.legend(fontsize=7)
+        ax.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(output_dir / "grafik_dp.png", dpi=150)
     plt.close(fig)
-
-    report.append("## Dynamic Programming\n")
-    report.append("| Model | Parameter | R² | Simpangan maks |")
-    report.append("|---|---|---|---|")
-    report.append(
-        f"| Waktu = c·N·W | c = {c_time:.3e} ms/sel | {r2_time:.3f} | "
-        f"{max_deviation_pct(t, c_time * x):.0f}% |"
-    )
-    report.append(
-        f"| Waktu = c·N·W + d·N | c = {c2:.3e} ms/sel, d = {d2:.3e} ms/barang | "
-        f"{r2_time2:.3f} | {max_deviation_pct(t, pred_time2):.0f}% |"
-    )
-    report.append(
-        f"| Memori = a·N·W + b·W | a = {a:.3e} MB/sel "
-        f"(teori 1 bit = {a_theory:.3e}), b = {b:.3e} MB/kg | "
-        f"{r2_mem:.3f} | {max_deviation_pct(m, predicted_mem):.0f}% |"
-    )
-    report.append("")
-    report.append(
-        f"Perbandingan memori pada N=2000, W=20000 (40 juta sel): "
-        f"terukur {m[x.argmax()]:.2f} MB, teori bit {a_theory * x.max():.2f} MB, "
-        f"teori 8 byte/sel {a_old * x.max():.0f} MB.\n"
-    )
 
 
 def plot_backtracking(rows, output_dir, report):

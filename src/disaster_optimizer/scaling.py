@@ -6,7 +6,10 @@ from pathlib import Path
 from disaster_optimizer.algorithms.backtracking import Backtracking
 from disaster_optimizer.algorithms.dijkstra import Dijkstra
 from disaster_optimizer.algorithms.divide_conquer import DivideAndConquer
-from disaster_optimizer.algorithms.dynamic_programming import DynamicProgramming
+from disaster_optimizer.algorithms.dynamic_programming import (
+    DynamicProgramming,
+    DynamicProgrammingHemat,
+)
 from disaster_optimizer.benchmark import (
     START_NODE,
     farthest_node,
@@ -44,9 +47,7 @@ def sweep_routing(all_nodes, all_edges):
 
         algorithms = [
             ("Dijkstra", Dijkstra(graph).find_shortest_path),
-            ("Divide and Conquer", DivideAndConquer(
-                graph, nodes, allow_fallback=False
-            ).find_path),
+            ("Divide and Conquer", DivideAndConquer(graph, nodes).find_path),
         ]
 
         for name, function in algorithms:
@@ -55,7 +56,9 @@ def sweep_routing(all_nodes, all_edges):
             )
             result = perf["result"]
 
+            algorithm = function.__self__
             rows.append({
+                "nodes_visited": getattr(algorithm, "edge_checks", ""),
                 "group": "routing",
                 "algorithm": name,
                 "nodes": len(nodes),
@@ -76,26 +79,30 @@ def sweep_routing(all_nodes, all_edges):
 
 def sweep_dp(all_items):
     rows = []
+    variants = [
+        ("DP tabel 2D", DynamicProgramming),
+        ("DP hemat", DynamicProgrammingHemat),
+    ]
 
-    for n in DP_ITEM_COUNTS:
-        for capacity in DP_CAPACITIES:
-            items = all_items[:n]
-            perf = PerformanceMonitor.measure_repeated(
-                DynamicProgramming(items).solve, capacity, runs=5
-            )
-            rows.append({
-                "group": "dp",
-                "algorithm": "Dynamic Programming",
-                "n_items": n,
-                "capacity": capacity,
-                "time_median_ms": perf["time_median_ms"],
-                "memory_peak_mb": perf["memory_peak_mb"],
-                "recursion_depth": perf["recursion_depth"],
-                "objective_value": perf["result"]["total_urgency"],
-            })
-            print(f"  DP n={n:5d} W={capacity:6d} "
-                  f"{perf['time_median_ms']:9.3f} ms "
-                  f"{perf['memory_peak_mb']:7.3f} MB")
+    for name, cls in variants:
+        for n in DP_ITEM_COUNTS:
+            for capacity in DP_CAPACITIES:
+                perf = PerformanceMonitor.measure_repeated(
+                    cls(all_items[:n]).solve, capacity, runs=5
+                )
+                rows.append({
+                    "group": "dp",
+                    "algorithm": name,
+                    "n_items": n,
+                    "capacity": capacity,
+                    "time_median_ms": perf["time_median_ms"],
+                    "memory_peak_mb": perf["memory_peak_mb"],
+                    "recursion_depth": perf["recursion_depth"],
+                    "objective_value": perf["result"]["total_urgency"],
+                })
+                print(f"  {name} n={n} W={capacity} "
+                      f"{perf['time_median_ms']:.2f} ms "
+                      f"{perf['memory_peak_mb']:.2f} MB")
 
     return rows
 

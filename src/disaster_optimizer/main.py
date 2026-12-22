@@ -7,7 +7,14 @@ from disaster_optimizer.data.graph_builder import GraphBuilder
 
 from disaster_optimizer.algorithms.dijkstra import Dijkstra
 from disaster_optimizer.algorithms.divide_conquer import DivideAndConquer
-from disaster_optimizer.algorithms.dynamic_programming import DynamicProgramming
+from disaster_optimizer.algorithms.divide_conquer_hybrid import (
+    HybridDivideAndConquer,
+)
+from disaster_optimizer.models.allocation import count_partner_violations
+from disaster_optimizer.algorithms.dynamic_programming import (
+    DynamicProgramming,
+    DynamicProgrammingHemat,
+)
 from disaster_optimizer.algorithms.backtracking import Backtracking
 
 from disaster_optimizer.utils.performance import PerformanceMonitor
@@ -66,7 +73,8 @@ def optimize_route(nodes, edges):
     print_header("OPTIMASI RUTE PENGIRIMAN")
 
     print("1. Greedy (Dijkstra)")
-    print("2. Divide and Conquer")
+    print("2. Divide and Conquer (murni, tanpa Dijkstra)")
+    print("3. Divide and Conquer + Dijkstra (pembanding)")
     print("0. Kembali")
 
     choice = input("\nPilih algoritma: ").strip()
@@ -96,7 +104,14 @@ def optimize_route(nodes, edges):
 
     elif choice == "2":
         algorithm_name = "Divide and Conquer"
-        algorithm = DivideAndConquer(graph, nodes, allow_fallback=False)
+        algorithm = DivideAndConquer(graph, nodes)
+        search_function = algorithm.find_path
+
+    elif choice == "3":
+        algorithm_name = "D&C + Dijkstra"
+        algorithm = HybridDivideAndConquer(
+            graph, nodes, allow_fallback=False
+        )
         search_function = algorithm.find_path
 
     else:
@@ -135,14 +150,10 @@ def optimize_route(nodes, edges):
 
     else:
         print("Rute tidak ditemukan.")
-        if choice == "2":
-            print(
-                "Divide and Conquer murni tidak menemukan rute lewat "
-                "partisi. Coba Dijkstra untuk membandingkan: rute "
-                "mungkin tetap ada."
-            )
+        if choice == "3":
+            print("Versi hibrida bisa gagal walau rute ada; pakai opsi 2.")
         else:
-            print("Kedua node mungkin tidak terhubung.")
+            print("Kedua node tidak terhubung.")
 
     show_performance(performance)
 
@@ -153,6 +164,7 @@ def optimize_allocation(items):
 
     print("1. Dynamic Programming")
     print("2. Backtracking")
+    print("3. DP hemat memori (untuk HP lapangan)")
     print("0. Kembali")
 
     choice = input("\nPilih algoritma: ").strip()
@@ -160,7 +172,7 @@ def optimize_allocation(items):
     if choice == "0":
         return
 
-    if choice not in ("1", "2"):
+    if choice not in ("1", "2", "3"):
         print("Pilihan algoritma tidak valid.")
         return
 
@@ -182,6 +194,11 @@ def optimize_allocation(items):
         algorithm = DynamicProgramming(items)
         selected_items = items
 
+
+    elif choice == "3":
+        algorithm_name = "DP hemat memori"
+        algorithm = DynamicProgrammingHemat(items)
+        selected_items = items
 
     else:
         algorithm_name = "Backtracking"
@@ -224,9 +241,13 @@ def optimize_allocation(items):
             "Terapkan aturan partner mandatory/forbidden? (y/n): "
         ).strip().lower() == "y"
 
+        use_bound = input(
+            "Pakai pruning bound tambahan? (y/n): "
+        ).strip().lower() == "y"
+
         algorithm = Backtracking(
             selected_items,
-            use_bound=False,
+            use_bound=use_bound,
             use_constraints=use_rules,
             time_limit_s=10
         )
@@ -257,6 +278,11 @@ def optimize_allocation(items):
     print(f"Total berat        : {result['total_weight']} kg")
     print(f"Total urgency      : {result['total_urgency']}")
     print(f"Sisa kapasitas     : {result['remaining_capacity']} kg")
+
+    print(
+        "Pelanggaran partner: "
+        f"{count_partner_violations(result['selected_items'])}"
+    )
 
     print("\nDaftar barang yang dipilih:")
 

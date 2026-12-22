@@ -148,3 +148,22 @@ def test_backtracking_rejects_too_many_items():
 
     with pytest.raises(ValueError):
         Backtracking(items).solve(10)
+
+def test_dp_2d_matches_compact_dp():
+    import random
+
+    from disaster_optimizer.algorithms.dynamic_programming import (
+        DynamicProgrammingHemat,
+    )
+
+    rng = random.Random(1)
+    for _ in range(100):
+        items = [
+            Item(i, "x", rng.randint(1, 20), rng.randint(1, 99), 0, 0, 0)
+            for i in range(rng.randint(0, 12))
+        ]
+        capacity = rng.randint(0, 80)
+        a = DynamicProgramming(items).solve(capacity)
+        b = DynamicProgrammingHemat(items).solve(capacity)
+        assert a["total_urgency"] == b["total_urgency"]
+        assert a["total_weight"] <= capacity
