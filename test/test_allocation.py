@@ -79,66 +79,13 @@ def test_dp_skips_items_heavier_than_capacity():
     assert result["total_urgency"] == 0
 
 
-def test_backtracking_bound_reduces_search():
-    import random
-
-    random.seed(3)
-    items = [
-        Item(i + 1, "x", random.randint(1, 20), random.randint(10, 300), 0, 0, 0)
-        for i in range(18)
-    ]
-
-    with_bound = Backtracking(items, use_bound=True, use_constraints=False)
-    without_bound = Backtracking(items, use_bound=False, use_constraints=False)
-
-    a = with_bound.solve(100)
-    b = without_bound.solve(100)
-
-    assert a["total_urgency"] == b["total_urgency"]
-    assert a["nodes_visited"] < b["nodes_visited"]
-
-
-def test_backtracking_partner_rules():
-    items = [
-        Item(1, "x", 10, 100, 0, 2, 0),   # butuh item 2
-        Item(2, "x", 10, 10, 0, 0, 0),
-        Item(3, "x", 10, 90, 0, 0, 1),    # tidak boleh bersama item 1
-    ]
-
-    # Tanpa aturan: ambil item 1 + 3 (190)
-    free = Backtracking(items, use_constraints=False).solve(20)
-    assert free["total_urgency"] == 190
-
-    # Dengan aturan: item 1 harus bersama 2 (110), dan 3 tidak boleh
-    # bersama 1; kapasitas 20 hanya muat 2 barang -> opsi terbaik 110
-    ruled = Backtracking(items, use_constraints=True).solve(20)
-    assert ruled["total_urgency"] == 110
-    assert {i.item_id for i in ruled["selected_items"]} == {1, 2}
-
-
-def test_backtracking_missing_mandatory_partner_is_never_taken():
-    items = [Item(1, "x", 5, 500, 0, 99, 0), Item(2, "x", 5, 10, 0, 0, 0)]
-
-    result = Backtracking(items, use_constraints=True).solve(10)
-
-    assert {i.item_id for i in result["selected_items"]} == {2}
-
-
 def test_backtracking_time_limit_returns_partial_result():
-    import random
+    items = [Item(i + 1, "x", 1, 1, 0, 0, 0) for i in range(40)]
 
-    random.seed(5)
-    items = [
-        Item(i + 1, "x", random.randint(1, 20), random.randint(10, 300), 0, 0, 0)
-        for i in range(40)
-    ]
-
-    result = Backtracking(
-        items, use_bound=False, use_constraints=False, time_limit_s=0.05
-    ).solve(200)
+    result = Backtracking(items, time_limit_s=0.05).solve(40)
 
     assert result["completed"] is False
-    assert result["total_weight"] <= 200
+    assert result["total_weight"] <= 40
 
 
 def test_backtracking_rejects_too_many_items():
@@ -149,21 +96,46 @@ def test_backtracking_rejects_too_many_items():
     with pytest.raises(ValueError):
         Backtracking(items).solve(10)
 
-def test_dp_2d_matches_compact_dp():
+
+def test_backtracking_partner_rules():
+    items = [
+        Item(1, "x", 10, 100, 0, 2, 0),   # wajib bersama item 2
+        Item(2, "x", 10, 10, 0, 0, 0),
+        Item(3, "x", 10, 90, 0, 0, 1),    # tidak boleh bersama item 1
+    ]
+
+    result = Backtracking(items).solve(20)
+
+    assert result["total_urgency"] == 110
+    assert {i.item_id for i in result["selected_items"]} == {1, 2}
+
+
+def test_backtracking_matches_brute_force_with_partners():
     import random
 
-    from disaster_optimizer.algorithms.dynamic_programming import (
-        DynamicProgrammingHemat,
-    )
+    rng = random.Random(9)
 
-    rng = random.Random(1)
-    for _ in range(100):
+    for _ in range(300):
+        n = rng.randint(1, 9)
         items = [
-            Item(i, "x", rng.randint(1, 20), rng.randint(1, 99), 0, 0, 0)
-            for i in range(rng.randint(0, 12))
+            Item(i, "x", rng.randint(1, 10), rng.randint(1, 50), 0,
+                 rng.choice([0, 0, rng.randint(1, n + 1)]),
+                 rng.choice([0, 0, rng.randint(1, n)]))
+            for i in range(1, n + 1)
         ]
-        capacity = rng.randint(0, 80)
-        a = DynamicProgramming(items).solve(capacity)
-        b = DynamicProgrammingHemat(items).solve(capacity)
-        assert a["total_urgency"] == b["total_urgency"]
-        assert a["total_weight"] <= capacity
+        capacity = rng.randint(0, 30)
+        best = 0
+
+        for mask in range(1 << n):
+            chosen = [it for k, it in enumerate(items) if mask >> k & 1]
+            ids = {it.item_id for it in chosen}
+            if sum(it.weight_kg for it in chosen) > capacity:
+                continue
+            if any(it.mandatory_partner_id and it.mandatory_partner_id not in ids
+                   for it in chosen):
+                continue
+            if any(it.forbidden_partner_id in ids for it in chosen):
+                continue
+            best = max(best, sum(it.urgency_value for it in chosen))
+
+        assert Backtracking(items).solve(capacity)["total_urgency"] == best

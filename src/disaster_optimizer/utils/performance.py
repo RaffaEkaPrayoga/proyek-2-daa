@@ -5,8 +5,7 @@ import tracemalloc
 
 
 class RecursionTracker:
-    """Mencatat kedalaman rekursi maksimum."""
-
+    # Mencatat kedalaman rekursi maksimum.
     def __init__(self):
         self.max_depth = 0
 
@@ -74,19 +73,7 @@ class PerformanceMonitor:
         repeat_below_ms=1000,
         **kwargs
     ):
-        """Ukur waktu (median beberapa kali) dan memori secara terpisah.
-
-        tracemalloc memperlambat program, sehingga waktu diukur TANPA
-        tracemalloc. Memori (peak) dan kedalaman rekursi diukur pada satu
-        jalan terpisah dengan tracemalloc.
-
-        Hasil algoritma (result) diambil dari jalan pengukur waktu, bukan
-        dari jalan tracemalloc, karena tracemalloc dapat membuat algoritma
-        yang dibatasi waktu berhenti lebih awal.
-
-        Jika jalan pertama lebih lambat dari repeat_below_ms, tidak
-        diulang (menghindari pengujian yang terlalu lama).
-        """
+        
         times = []
         result = None
 

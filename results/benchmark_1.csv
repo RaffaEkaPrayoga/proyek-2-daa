@@ -1,7 +1,5 @@
-size,algorithm,nodes,edges,items,capacity,destination,runs,time_median_ms,time_min_ms,time_max_ms,memory_peak_mb,recursion_depth,objective_value,status,fallback_used,feasible_office,feasible_field
-Kecil,Greedy - Dijkstra,50,50,15,150,4210,5,0.1741,0.1578,0.2428,0.0054,0,381,Berhasil,False,Layak,Layak
-Kecil,Divide and Conquer,50,50,15,150,4210,5,0.2079,0.2013,0.2509,0.0098,1,381,Berhasil,False,Layak,Layak
-Kecil,Dynamic Programming,50,50,15,150,4210,5,0.4701,0.4437,1.9022,0.01,0,2637,Berhasil,False,Layak,Layak
-Kecil,"Backtracking (pruning kapasitas, sesuai soal)",50,50,15,150,4210,5,56.0645,54.7286,56.9136,0.0065,16,2637,Berhasil,False,Layak,Layak
-Kecil,Backtracking + aturan partner (murni),50,50,15,150,4210,5,3.8161,3.7696,4.211,0.0062,15,2136,Berhasil,False,Layak,Layak
-Kecil,Backtracking + bound (tambahan),50,50,15,150,4210,5,0.1644,0.1596,0.1924,0.0064,16,2637,Berhasil,False,Layak,Layak
+size,algorithm,nodes,edges,items,capacity,destination,runs,time_median_ms,time_min_ms,time_max_ms,memory_peak_mb,recursion_depth,objective_value,status,feasible_office,feasible_field
+Kecil,Greedy - Dijkstra,50,50,15,150,4210,5,0.189,0.1775,0.2369,0.0054,0,381,Berhasil,Layak,Layak
+Kecil,Divide and Conquer,50,50,15,150,4210,5,0.3086,0.2958,0.3632,0.0101,3,381,Berhasil,Layak,Layak
+Kecil,Dynamic Programming,50,50,15,150,4210,5,0.2393,0.2216,0.3458,0.0104,0,2637,Berhasil,Layak,Layak
+Kecil,Backtracking,50,50,15,150,4210,5,4.9994,4.7961,5.5465,0.0069,16,2136,Berhasil,Layak,Layak

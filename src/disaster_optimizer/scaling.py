@@ -8,7 +8,6 @@ from disaster_optimizer.algorithms.dijkstra import Dijkstra
 from disaster_optimizer.algorithms.divide_conquer import DivideAndConquer
 from disaster_optimizer.algorithms.dynamic_programming import (
     DynamicProgramming,
-    DynamicProgrammingHemat,
 )
 from disaster_optimizer.benchmark import (
     START_NODE,
@@ -24,9 +23,11 @@ ROUTING_NODE_COUNTS = [250, 500, 1000, 2000, 3000, 4000, 5000]
 DP_ITEM_COUNTS = [100, 250, 500, 1000, 2000]
 DP_CAPACITIES = [1000, 5000, 10000, 20000]
 
-BT_ITEM_COUNTS_NO_BOUND = [8, 10, 12, 14, 16, 18, 20, 22]
-BT_ITEM_COUNTS_BOUND = [10, 20, 50, 100, 200, 300, 500, 900]
-BT_TIME_LIMIT_S = 8
+BT_ITEM_COUNTS = [8, 10, 12, 14, 16, 18, 20, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+BT_TIME_LIMIT_S = 30
+
+# Uji batas memori HP: N = 2000 dengan W di sekitar batas
+DP_BOUNDARY = [(2000, 5000), (2000, 5500), (2000, 6000)]
 
 FIELDS = [
     "group", "algorithm", "n_items", "capacity", "nodes", "edges",
@@ -58,7 +59,7 @@ def sweep_routing(all_nodes, all_edges):
 
             algorithm = function.__self__
             rows.append({
-                "nodes_visited": getattr(algorithm, "edge_checks", ""),
+                "nodes_visited": algorithm.edge_checks,
                 "group": "routing",
                 "algorithm": name,
                 "nodes": len(nodes),
@@ -79,30 +80,24 @@ def sweep_routing(all_nodes, all_edges):
 
 def sweep_dp(all_items):
     rows = []
-    variants = [
-        ("DP tabel 2D", DynamicProgramming),
-        ("DP hemat", DynamicProgrammingHemat),
-    ]
+    grid = [(n, w) for n in DP_ITEM_COUNTS for w in DP_CAPACITIES]
 
-    for name, cls in variants:
-        for n in DP_ITEM_COUNTS:
-            for capacity in DP_CAPACITIES:
-                perf = PerformanceMonitor.measure_repeated(
-                    cls(all_items[:n]).solve, capacity, runs=5
-                )
-                rows.append({
-                    "group": "dp",
-                    "algorithm": name,
-                    "n_items": n,
-                    "capacity": capacity,
-                    "time_median_ms": perf["time_median_ms"],
-                    "memory_peak_mb": perf["memory_peak_mb"],
-                    "recursion_depth": perf["recursion_depth"],
-                    "objective_value": perf["result"]["total_urgency"],
-                })
-                print(f"  {name} n={n} W={capacity} "
-                      f"{perf['time_median_ms']:.2f} ms "
-                      f"{perf['memory_peak_mb']:.2f} MB")
+    for n, capacity in grid + DP_BOUNDARY:
+        perf = PerformanceMonitor.measure_repeated(
+            DynamicProgramming(all_items[:n]).solve, capacity, runs=5
+        )
+        rows.append({
+            "group": "dp",
+            "algorithm": "Dynamic Programming",
+            "n_items": n,
+            "capacity": capacity,
+            "time_median_ms": perf["time_median_ms"],
+            "memory_peak_mb": perf["memory_peak_mb"],
+            "recursion_depth": perf["recursion_depth"],
+            "objective_value": perf["result"]["total_urgency"],
+        })
+        print(f"  DP n={n} W={capacity} {perf['time_median_ms']:.2f} ms "
+              f"{perf['memory_peak_mb']:.2f} MB")
 
     return rows
 
@@ -110,13 +105,8 @@ def sweep_dp(all_items):
 def sweep_backtracking(all_items):
     rows = []
 
-    # Tanpa bound (hanya pruning kapasitas): pertumbuhan eksponensial
-    for n in BT_ITEM_COUNTS_NO_BOUND:
-        items = all_items[:n]
-        algorithm = Backtracking(
-            items, use_bound=False, use_constraints=False,
-            time_limit_s=BT_TIME_LIMIT_S,
-        )
+    for n in BT_ITEM_COUNTS:
+        algorithm = Backtracking(all_items[:n], time_limit_s=BT_TIME_LIMIT_S)
 
         start = time.perf_counter()
         result = algorithm.solve(10 * n)
@@ -124,7 +114,7 @@ def sweep_backtracking(all_items):
 
         rows.append({
             "group": "backtracking",
-            "algorithm": "Backtracking tanpa bound",
+            "algorithm": "Backtracking",
             "n_items": n,
             "capacity": 10 * n,
             "time_median_ms": elapsed_ms,
@@ -133,39 +123,12 @@ def sweep_backtracking(all_items):
             "completed": result["completed"],
             "objective_value": result["total_urgency"],
         })
-        print(f"  BT tanpa bound n={n:3d} {elapsed_ms:10.2f} ms "
+        print(f"  BT n={n:3d} {elapsed_ms:10.2f} ms "
               f"{result['nodes_visited']:9d} node "
               f"selesai={result['completed']}")
 
         if not result["completed"]:
             break
-
-    # Dengan bound
-    for n in BT_ITEM_COUNTS_BOUND:
-        items = all_items[:n]
-        algorithm = Backtracking(
-            items, use_bound=True, use_constraints=False,
-            time_limit_s=BT_TIME_LIMIT_S,
-        )
-        perf = PerformanceMonitor.measure_repeated(
-            algorithm.solve, 10 * n, runs=5
-        )
-        result = perf["result"]
-
-        rows.append({
-            "group": "backtracking",
-            "algorithm": "Backtracking dengan bound",
-            "n_items": n,
-            "capacity": 10 * n,
-            "time_median_ms": perf["time_median_ms"],
-            "memory_peak_mb": perf["memory_peak_mb"],
-            "recursion_depth": perf["recursion_depth"],
-            "nodes_visited": result["nodes_visited"],
-            "completed": result["completed"],
-            "objective_value": result["total_urgency"],
-        })
-        print(f"  BT bound       n={n:3d} {perf['time_median_ms']:10.3f} ms "
-              f"{result['nodes_visited']:9d} node")
 
     return rows
 

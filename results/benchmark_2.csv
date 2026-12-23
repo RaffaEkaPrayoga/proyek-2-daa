@@ -1,7 +1,5 @@
-size,algorithm,nodes,edges,items,capacity,destination,runs,time_median_ms,time_min_ms,time_max_ms,memory_peak_mb,recursion_depth,objective_value,status,fallback_used,feasible_office,feasible_field
-Sedang,Greedy - Dijkstra,250,379,100,1000,3251,5,0.679,0.6127,0.8027,0.0256,0,245,Berhasil,False,Layak,Layak
-Sedang,Divide and Conquer,250,379,100,1000,3251,5,0.4132,0.3962,1.1535,0.033,2,245,Berhasil,False,Layak,Layak
-Sedang,Dynamic Programming,250,379,100,1000,3251,5,2.7455,2.7076,2.8226,0.0496,0,17204,Berhasil,False,Layak,Layak
-Sedang,"Backtracking (pruning kapasitas, sesuai soal)",250,379,100,1000,3251,1,10002.8742,10002.8742,10002.8742,0.0715,101,17204,Batas waktu tercapai (solusi sementara),False,Tidak layak,Tidak layak
-Sedang,Backtracking + aturan partner (murni),250,379,100,1000,3251,1,10002.3031,10002.3031,10002.3031,0.0648,92,15352,Batas waktu tercapai (solusi sementara),False,Tidak layak,Tidak layak
-Sedang,Backtracking + bound (tambahan),250,379,100,1000,3251,5,1.5639,1.554,1.6077,0.0323,101,17204,Berhasil,False,Layak,Layak
+size,algorithm,nodes,edges,items,capacity,destination,runs,time_median_ms,time_min_ms,time_max_ms,memory_peak_mb,recursion_depth,objective_value,status,feasible_office,feasible_field
+Sedang,Greedy - Dijkstra,250,379,100,1000,3251,5,0.7272,0.658,0.8135,0.0256,0,245,Berhasil,Layak,Layak
+Sedang,Divide and Conquer,250,379,100,1000,3251,5,1.6839,1.6535,2.4649,0.0347,5,245,Berhasil,Layak,Layak
+Sedang,Dynamic Programming,250,379,100,1000,3251,5,1.0711,1.0431,1.2545,0.3901,0,17204,Berhasil,Layak,Layak
+Sedang,Backtracking,250,379,100,1000,3251,1,10005.4407,10005.4407,10005.4407,0.063,81,12341,Batas waktu tercapai (solusi sementara),Tidak layak,Tidak layak

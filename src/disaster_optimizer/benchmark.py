@@ -7,13 +7,8 @@ from disaster_optimizer.data.graph_builder import GraphBuilder
 
 from disaster_optimizer.algorithms.dijkstra import Dijkstra
 from disaster_optimizer.algorithms.divide_conquer import DivideAndConquer
-from disaster_optimizer.algorithms.divide_conquer_hybrid import (
-    HybridDivideAndConquer,
-)
-from disaster_optimizer.models.allocation import count_partner_violations
 from disaster_optimizer.algorithms.dynamic_programming import (
     DynamicProgramming,
-    DynamicProgrammingHemat,
 )
 from disaster_optimizer.algorithms.backtracking import Backtracking
 
@@ -83,7 +78,6 @@ CSV_FIELDS = [
     "recursion_depth",
     "objective_value",
     "status",
-    "violations",
     "feasible_office",
     "feasible_field",
 ]
@@ -265,31 +259,12 @@ def run_case(choice, all_nodes, all_edges, all_items, destination=None):
     algorithms = [
         ("route", "Greedy - Dijkstra",
          Dijkstra(graph).find_shortest_path, route_args),
-        ("route", "Divide and Conquer (murni)",
+        ("route", "Divide and Conquer",
          DivideAndConquer(graph, nodes).find_path, route_args),
-        ("route", "D&C + Dijkstra (tambahan)",
-         HybridDivideAndConquer(
-             graph, nodes, allow_fallback=False
-         ).find_path, route_args),
-        ("items", "Dynamic Programming (tabel 2D)",
+        ("items", "Dynamic Programming",
          DynamicProgramming(items).solve, (capacity,)),
-        ("items", "DP hemat memori (tambahan)",
-         DynamicProgrammingHemat(items).solve, (capacity,)),
-        ("items", "Backtracking (pruning kapasitas)",
-         Backtracking(items, use_bound=False, use_constraints=False,
-                      time_limit_s=BACKTRACKING_TIME_LIMIT_S).solve,
-         (capacity,)),
-        ("items", "Backtracking + aturan partner",
-         Backtracking(items, use_bound=False, use_constraints=True,
-                      time_limit_s=BACKTRACKING_TIME_LIMIT_S).solve,
-         (capacity,)),
-        ("items", "Backtracking + bound (tambahan)",
-         Backtracking(items, use_bound=True, use_constraints=False,
-                      time_limit_s=BACKTRACKING_TIME_LIMIT_S).solve,
-         (capacity,)),
-        ("items", "Backtracking + bound + aturan (tambahan)",
-         Backtracking(items, use_bound=True, use_constraints=True,
-                      time_limit_s=BACKTRACKING_TIME_LIMIT_S).solve,
+        ("items", "Backtracking",
+         Backtracking(items, time_limit_s=BACKTRACKING_TIME_LIMIT_S).solve,
          (capacity,)),
     ]
 
@@ -342,10 +317,6 @@ def run_case(choice, all_nodes, all_edges, all_items, destination=None):
                 else "Batas waktu tercapai (solusi sementara)"
             )
             label = "Total urgency"
-            row["violations"] = count_partner_violations(
-                result["selected_items"]
-            )
-
         office, field = is_feasible(
             ok,
             performance["time_median_ms"],

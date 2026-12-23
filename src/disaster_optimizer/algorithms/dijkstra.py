@@ -4,6 +4,7 @@ import heapq
 class Dijkstra:
     def __init__(self, graph):
         self.graph = graph
+        self.edge_checks = 0
 
     def find_shortest_path(self, start: int, destination: int):
 
@@ -26,6 +27,7 @@ class Dijkstra:
         }
 
         distances[start] = 0
+        self.edge_checks = 0
 
         priority_queue = [(0, start)]
 
@@ -43,6 +45,7 @@ class Dijkstra:
 
             for neighbor, edge_cost in self.graph[current_node]:
 
+                self.edge_checks += 1
                 new_cost = current_cost + edge_cost
 
                 if new_cost < distances[neighbor]:

@@ -9,8 +9,9 @@ python -m disaster_optimizer.plots       # grafik teori vs empiris
 pytest
 ```
 
-- Rute: Greedy (Dijkstra) dan Divide and Conquer murni (belah koordinat x).
-  `divide_conquer_hybrid.py` (memakai Dijkstra) hanya pembanding.
-- Barang: DP tabel (N+1)x(W+1) dan Backtracking; DP hemat dan pruning bound
-  adalah tambahan.
-- Asumsi: jalur dua arah; tujuan = simpul dengan jumlah langkah terjauh dari 0.
+Empat algoritma:
+- Rute: Divide and Conquer (belah koordinat x) dan Greedy (Dijkstra).
+- Barang: Dynamic Programming tabel (N+1)x(W+1) dan Backtracking
+  (ambil/tidak, pangkas jika berat > W, cek partner mandatory/forbidden).
+
+Asumsi: jalur dua arah; tujuan = simpul dengan jumlah langkah terjauh dari 0.

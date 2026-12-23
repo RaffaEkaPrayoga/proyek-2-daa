@@ -95,21 +95,22 @@ def plot_routing(rows, output_dir, report):
                      color=color, label=name)
 
     dc = data["Divide and Conquer"]
-    checks = np.array([r["nodes_visited"] for r in dc])
-    t = np.array([r["time_median_ms"] for r in dc])
-    c, r2 = fit_through_origin(checks, t)
-    report.append(f"| D&C: c·(pemeriksaan edge) | {c:.3e} | {r2:.3f} | "
-                  f"{max_deviation_pct(t, c * checks):.0f}% |")
+    for name, group in data.items():
+        checks = np.array([r["nodes_visited"] for r in group])
+        t = np.array([r["time_median_ms"] for r in group])
+        c, r2 = fit_through_origin(checks, t)
+        report.append(f"| {name}: c·(pemeriksaan edge) | {c:.3e} | {r2:.3f} | "
+                      f"{max_deviation_pct(t, c * checks):.0f}% |")
     report.append("")
-    report.append("| V | E | Dijkstra ms | D&C ms | Cek edge D&C | Cek/E | "
+    report.append("| V | E | Dijkstra ms | D&C ms | Cek edge Dijkstra | Cek edge D&C | "
                   "Kedalaman | Cost Dijkstra | Cost D&C |")
     report.append("|---|---|---|---|---|---|---|---|---|")
     for d, q in zip(data["Dijkstra"], dc):
         report.append(
             f"| {int(d['nodes'])} | {int(d['edges'])} | "
             f"{d['time_median_ms']:.2f} | {q['time_median_ms']:.2f} | "
+            f"{int(d['nodes_visited'])} | "
             f"{int(q['nodes_visited'])} | "
-            f"{q['nodes_visited'] / q['edges']:.2f} | "
             f"{int(q['recursion_depth'])} | {int(d['objective_value'])} | "
             f"{int(q['objective_value'])} |"
         )
@@ -129,127 +130,100 @@ def plot_routing(rows, output_dir, report):
 
 
 def plot_dp(rows, output_dir, report):
+    data = pick(rows, "dp", "Dynamic Programming")
+    n = np.array([r["n_items"] for r in data], dtype=float)
+    x = np.array([r["n_items"] * r["capacity"] for r in data], dtype=float)
+    t = np.array([r["time_median_ms"] for r in data])
+    m = np.array([r["memory_peak_mb"] for r in data])
+
+    c, r2 = fit_through_origin(x, t)
+    # Model dengan biaya tetap per barang: t = a·N + b·N·W
+    matrix = np.column_stack([n, x])
+    coef = np.linalg.lstsq(matrix, t, rcond=None)[0]
+    r2_two = r_squared(t, matrix @ coef)
+    memory_theory = np.array([
+        4 * (r["n_items"] + 1) * (r["capacity"] + 1) / MB for r in data
+    ])
+
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
-    report.append("## Dynamic Programming\n")
-    report.append("| Versi | c (ms/sel) | R² waktu | Memori teori maks (MB) | "
-                  "Memori terukur maks (MB) |")
-    report.append("|---|---|---|---|---|")
-
-    for name, color, bytes_per_cell in (
-        ("DP tabel 2D", "tab:red", 4), ("DP hemat", "tab:green", 1 / 8),
-    ):
-        data = pick(rows, "dp", name)
-        x = np.array([r["n_items"] * r["capacity"] for r in data])
-        t = np.array([r["time_median_ms"] for r in data])
-        m = np.array([r["memory_peak_mb"] for r in data])
-        c, r2 = fit_through_origin(x, t)
-        grid = np.linspace(0, x.max(), 50)
-        axes[0].scatter(x / 1e6, t, color=color, label=f"{name} terukur")
-        axes[0].plot(grid / 1e6, c * grid, "--", color=color,
-                     label=f"c·N·W, R²={r2:.3f}")
-        axes[1].scatter(x / 1e6, m, color=color, label=f"{name} terukur")
-        axes[1].plot(grid / 1e6, grid * bytes_per_cell / MB, "--",
-                     color=color, label=f"teori {name}")
-        report.append(
-            f"| {name} | {c:.3e} | {r2:.3f} | "
-            f"{x.max() * bytes_per_cell / MB:.2f} | {m.max():.2f} |"
-        )
-    report.append("")
-
+    grid = np.linspace(0, x.max(), 50)
+    axes[0].scatter(x / 1e6, t, color="tab:red", label="terukur")
+    axes[0].plot(grid / 1e6, c * grid, "--", color="tab:red",
+                 label=f"c·N·W, R²={r2:.3f}")
+    axes[1].scatter(x / 1e6, m, color="tab:red", label="terukur")
+    axes[1].plot(grid / 1e6, 4 * grid / MB, "--", color="black",
+                 label="teori 4·N·W byte")
     axes[1].axhline(64, color="gray", linestyle="-.", label="batas HP 64 MB")
+
     for ax, ylabel in zip(axes, ("Waktu median (ms)", "Peak memory (MB)")):
         ax.set_xlabel("N × W (juta sel)")
         ax.set_ylabel(ylabel)
-        ax.legend(fontsize=7)
+        ax.legend(fontsize=8)
         ax.grid(alpha=0.3)
+
     fig.tight_layout()
     fig.savefig(output_dir / "grafik_dp.png", dpi=150)
     plt.close(fig)
 
+    report.append("## Dynamic Programming\n")
+    report.append(f"- c·N·W: R² = {r2:.3f}, simpangan maks "
+                  f"{max_deviation_pct(t, c * x):.0f}%")
+    report.append(f"- a·N + b·N·W: R² = {r2_two:.3f}, a = {coef[0]:.3e}, "
+                  f"b = {coef[1]:.3e}")
+    report.append(f"- Selisih memori terukur vs teori maks: "
+                  f"{np.abs(m - memory_theory).max():.2f} MB\n")
+    report.append("| N | W | ms | MB |")
+    report.append("|---|---|---|---|")
+    for r in data:
+        report.append(f"| {int(r['n_items'])} | {int(r['capacity'])} | "
+                      f"{r['time_median_ms']:.1f} | "
+                      f"{r['memory_peak_mb']:.2f} |")
+    report.append("")
+
 
 def plot_backtracking(rows, output_dir, report):
-    no_bound = pick(rows, "backtracking", "Backtracking tanpa bound")
-    bound = pick(rows, "backtracking", "Backtracking dengan bound")
+    data = pick(rows, "backtracking", "Backtracking")
+    n = np.array([r["n_items"] for r in data], dtype=float)
+    visited = np.array([r["nodes_visited"] for r in data])
+    t = np.array([r["time_median_ms"] for r in data])
 
-    n_nb = np.array([r["n_items"] for r in no_bound], dtype=float)
-    nodes_nb = np.array([r["nodes_visited"] for r in no_bound])
-    time_nb = np.array([r["time_median_ms"] for r in no_bound])
-
-    n_b = np.array([r["n_items"] for r in bound], dtype=float)
-    nodes_b = np.array([r["nodes_visited"] for r in bound])
-    time_b = np.array([r["time_median_ms"] for r in bound])
-
-    # Pertumbuhan eksponensial: ln(node) = ln(k) + n * ln(base)
-    slope, intercept = np.polyfit(n_nb, np.log(nodes_nb), 1)
+    slope, intercept = np.polyfit(n, np.log(visited), 1)
     base = math.exp(slope)
-    r2_exp = r_squared(np.log(nodes_nb), slope * n_nb + intercept)
-
-    # Dengan bound: model pangkat  node = k * n^p  (regresi log-log)
-    p_nodes, ln_k = np.polyfit(np.log(n_b), np.log(nodes_b), 1)
-    p_time, ln_kt = np.polyfit(np.log(n_b), np.log(time_b), 1)
+    r2 = r_squared(np.log(visited), slope * n + intercept)
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 4.6))
+    grid = np.linspace(n.min(), n.max(), 50)
+    axes[0].semilogy(n, visited, "o-", color="tab:red", label="terukur")
+    axes[0].semilogy(grid, np.exp(intercept) * base ** grid, "--",
+                     label=f"fit ~ {base:.2f}ⁿ, R²={r2:.3f}")
+    axes[0].semilogy(grid, visited[0] * 2 ** (grid - n[0]), ":",
+                     color="gray", label="teori 2ⁿ")
+    axes[0].set_ylabel("Simpul yang dikunjungi")
+    axes[1].semilogy(n, t, "o-", color="tab:red", label="waktu terukur")
+    for limit, name in ((500, "batas HP 500 ms"),
+                        (10000, "batas Kantor 10 s")):
+        axes[1].axhline(limit, color="gray", linestyle="-.", linewidth=0.8)
+        axes[1].annotate(name, (n.min(), limit), textcoords="offset points",
+                         xytext=(4, 3), fontsize=7, color="gray")
+    axes[1].set_ylabel("Waktu (ms)")
 
-    ax = axes[0]
-    ax.semilogy(n_nb, nodes_nb, "o-", color="tab:red",
-                label="tanpa bound (terukur)")
-    grid = np.linspace(n_nb.min(), n_nb.max(), 50)
-    ax.semilogy(grid, np.exp(intercept) * base ** grid, "--",
-                color="tab:red", label=f"fit ~ {base:.2f}ⁿ, R²={r2_exp:.3f}")
-    ax.semilogy(grid, nodes_nb[0] * 2 ** (grid - n_nb[0]), ":",
-                color="gray", label="referensi teori 2ⁿ")
-    ax.semilogy(n_b, nodes_b, "s-", color="tab:purple",
-                label="dengan bound (terukur)")
-    ax.set_xlabel("Jumlah barang (n)")
-    ax.set_ylabel("Simpul pencarian yang dikunjungi")
-    ax.set_title("Backtracking: simpul dikunjungi vs n")
-    ax.legend(fontsize=8)
-    ax.grid(alpha=0.3, which="both")
-
-    ax = axes[1]
-    ax.loglog(n_b, time_b, "s-", color="tab:purple",
-              label=f"dengan bound, kemiringan ≈ {p_time:.2f}")
-    ax.loglog(n_nb, time_nb, "o-", color="tab:red", label="tanpa bound")
-    ax.axhline(500, color="gray", linestyle="-.", linewidth=0.8)
-    ax.annotate("batas HP 500 ms", (n_nb.min(), 500),
-                textcoords="offset points", xytext=(4, 3),
-                fontsize=7, color="gray")
-    ax.set_xlabel("Jumlah barang (n)")
-    ax.set_ylabel("Waktu (ms)")
-    ax.set_title("Backtracking: waktu vs n (skala log-log)")
-    ax.legend(fontsize=8)
-    ax.grid(alpha=0.3, which="both")
+    for ax in axes:
+        ax.set_xlabel("Jumlah barang (n)")
+        ax.legend(fontsize=8)
+        ax.grid(alpha=0.3, which="both")
 
     fig.tight_layout()
     fig.savefig(output_dir / "grafik_backtracking.png", dpi=150)
     plt.close(fig)
 
     report.append("## Backtracking\n")
-    report.append("| Model | Hasil fit | R² |")
-    report.append("|---|---|---|")
-    report.append(
-        f"| Tanpa bound: simpul = k·bⁿ | b = {base:.2f} per barang "
-        f"(teori worst case 2) | {r2_exp:.3f} |"
-    )
-    report.append(
-        f"| Dengan bound: simpul = k·n^p | p = {p_nodes:.2f} | - |"
-    )
-    report.append(
-        f"| Dengan bound: waktu = k·n^p | p = {p_time:.2f} | - |"
-    )
-    report.append("")
-    report.append("| n | Tanpa bound: simpul | Tanpa bound: ms | "
-                  "Dengan bound: simpul | Dengan bound: ms |")
-    report.append("|---|---|---|---|---|")
-    for r in no_bound:
-        n = r["n_items"]
-        b_row = next((q for q in bound if q["n_items"] == n), None)
-        report.append(
-            f"| {int(n)} | {int(r['nodes_visited'])} | "
-            f"{r['time_median_ms']:.2f} | "
-            + (f"{int(b_row['nodes_visited'])} | {b_row['time_median_ms']:.2f} |"
-               if b_row else "- | - |")
-        )
+    report.append(f"- simpul = k·bⁿ: b = {base:.2f}, R² = {r2:.3f}\n")
+    report.append("| n | W | simpul | ms |")
+    report.append("|---|---|---|---|")
+    for r in data:
+        report.append(f"| {int(r['n_items'])} | {int(r['capacity'])} | "
+                      f"{int(r['nodes_visited'])} | "
+                      f"{r['time_median_ms']:.1f} |")
     report.append("")
 
 

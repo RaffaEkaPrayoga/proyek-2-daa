@@ -1,25 +1,17 @@
-size,algorithm,nodes,edges,items,capacity,destination,runs,time_median_ms,time_min_ms,time_max_ms,memory_peak_mb,recursion_depth,objective_value,status,fallback_used,feasible_office,feasible_field
-Kecil,Greedy - Dijkstra,50,50,15,150,4210,5,0.1741,0.1578,0.2428,0.0054,0,381,Berhasil,False,Layak,Layak
-Kecil,Divide and Conquer,50,50,15,150,4210,5,0.2079,0.2013,0.2509,0.0098,1,381,Berhasil,False,Layak,Layak
-Kecil,Dynamic Programming,50,50,15,150,4210,5,0.4701,0.4437,1.9022,0.01,0,2637,Berhasil,False,Layak,Layak
-Kecil,"Backtracking (pruning kapasitas, sesuai soal)",50,50,15,150,4210,5,56.0645,54.7286,56.9136,0.0065,16,2637,Berhasil,False,Layak,Layak
-Kecil,Backtracking + aturan partner (murni),50,50,15,150,4210,5,3.8161,3.7696,4.211,0.0062,15,2136,Berhasil,False,Layak,Layak
-Kecil,Backtracking + bound (tambahan),50,50,15,150,4210,5,0.1644,0.1596,0.1924,0.0064,16,2637,Berhasil,False,Layak,Layak
-Sedang,Greedy - Dijkstra,250,379,100,1000,3251,5,0.679,0.6127,0.8027,0.0256,0,245,Berhasil,False,Layak,Layak
-Sedang,Divide and Conquer,250,379,100,1000,3251,5,0.4132,0.3962,1.1535,0.033,2,245,Berhasil,False,Layak,Layak
-Sedang,Dynamic Programming,250,379,100,1000,3251,5,2.7455,2.7076,2.8226,0.0496,0,17204,Berhasil,False,Layak,Layak
-Sedang,"Backtracking (pruning kapasitas, sesuai soal)",250,379,100,1000,3251,1,10002.8742,10002.8742,10002.8742,0.0715,101,17204,Batas waktu tercapai (solusi sementara),False,Tidak layak,Tidak layak
-Sedang,Backtracking + aturan partner (murni),250,379,100,1000,3251,1,10002.3031,10002.3031,10002.3031,0.0648,92,15352,Batas waktu tercapai (solusi sementara),False,Tidak layak,Tidak layak
-Sedang,Backtracking + bound (tambahan),250,379,100,1000,3251,5,1.5639,1.554,1.6077,0.0323,101,17204,Berhasil,False,Layak,Layak
-Besar,Greedy - Dijkstra,1000,2893,500,5000,748,5,1.9044,1.781,1.964,0.1087,0,172,Berhasil,False,Layak,Layak
-Besar,Divide and Conquer,1000,2893,500,5000,748,5,1.3901,1.2752,1.5512,0.143,3,,Rute tidak ditemukan,False,Tidak layak,Tidak layak
-Besar,Dynamic Programming,1000,2893,500,5000,748,5,22.3361,21.9735,22.7909,0.4807,0,90037,Berhasil,False,Layak,Layak
-Besar,"Backtracking (pruning kapasitas, sesuai soal)",1000,2893,500,5000,748,1,10002.0473,10002.0473,10002.0473,0.3503,501,90034,Batas waktu tercapai (solusi sementara),False,Tidak layak,Tidak layak
-Besar,Backtracking + aturan partner (murni),1000,2893,500,5000,748,1,10006.8258,10006.8258,10006.8258,0.3218,492,88171,Batas waktu tercapai (solusi sementara),False,Tidak layak,Tidak layak
-Besar,Backtracking + bound (tambahan),1000,2893,500,5000,748,5,7.4023,7.0733,7.563,0.1945,501,90037,Berhasil,False,Layak,Layak
-Ekstrem,Greedy - Dijkstra,5000,50000,2000,20000,2114,5,39.5012,38.7836,43.2418,0.7855,0,220,Berhasil,False,Layak,Layak
-Ekstrem,Divide and Conquer,5000,50000,2000,20000,2114,5,6.2091,6.1528,6.795,1.2122,4,1719,Berhasil,False,Layak,Layak
-Ekstrem,Dynamic Programming,5000,50000,2000,20000,2114,5,234.6108,218.7596,236.9698,5.4942,0,367476,Berhasil,False,Layak,Layak
-Ekstrem,"Backtracking (pruning kapasitas, sesuai soal)",5000,50000,2000,20000,2114,,,,,,,,Tidak dapat diproses: Backtracking rekursif tidak dapat memproses 2000 barang: kedalaman rekursi (n + 1) melewati batas 1000.,False,Tidak layak,Tidak layak
-Ekstrem,Backtracking + aturan partner (murni),5000,50000,2000,20000,2114,,,,,,,,Tidak dapat diproses: Backtracking rekursif tidak dapat memproses 2000 barang: kedalaman rekursi (n + 1) melewati batas 1000.,False,Tidak layak,Tidak layak
-Ekstrem,Backtracking + bound (tambahan),5000,50000,2000,20000,2114,,,,,,,,Tidak dapat diproses: Backtracking rekursif tidak dapat memproses 2000 barang: kedalaman rekursi (n + 1) melewati batas 1000.,False,Tidak layak,Tidak layak
+size,algorithm,nodes,edges,items,capacity,destination,runs,time_median_ms,time_min_ms,time_max_ms,memory_peak_mb,recursion_depth,objective_value,status,feasible_office,feasible_field
+Kecil,Greedy - Dijkstra,50,50,15,150,4210,5,0.189,0.1775,0.2369,0.0054,0,381,Berhasil,Layak,Layak
+Kecil,Divide and Conquer,50,50,15,150,4210,5,0.3086,0.2958,0.3632,0.0101,3,381,Berhasil,Layak,Layak
+Kecil,Dynamic Programming,50,50,15,150,4210,5,0.2393,0.2216,0.3458,0.0104,0,2637,Berhasil,Layak,Layak
+Kecil,Backtracking,50,50,15,150,4210,5,4.9994,4.7961,5.5465,0.0069,16,2136,Berhasil,Layak,Layak
+Sedang,Greedy - Dijkstra,250,379,100,1000,3251,5,0.7272,0.658,0.8135,0.0256,0,245,Berhasil,Layak,Layak
+Sedang,Divide and Conquer,250,379,100,1000,3251,5,1.6839,1.6535,2.4649,0.0347,5,245,Berhasil,Layak,Layak
+Sedang,Dynamic Programming,250,379,100,1000,3251,5,1.0711,1.0431,1.2545,0.3901,0,17204,Berhasil,Layak,Layak
+Sedang,Backtracking,250,379,100,1000,3251,1,10005.4407,10005.4407,10005.4407,0.063,81,12341,Batas waktu tercapai (solusi sementara),Tidak layak,Tidak layak
+Besar,Greedy - Dijkstra,1000,2893,500,5000,748,5,3.1305,2.1197,3.4283,0.1087,0,172,Berhasil,Layak,Layak
+Besar,Divide and Conquer,1000,2893,500,5000,748,5,19.4193,18.8537,21.424,0.1859,7,172,Berhasil,Layak,Layak
+Besar,Dynamic Programming,1000,2893,500,5000,748,5,14.4022,12.9822,16.5284,9.5775,0,90037,Berhasil,Layak,Layak
+Besar,Backtracking,1000,2893,500,5000,748,1,10002.7402,10002.7402,10002.7402,0.3151,481,53082,Batas waktu tercapai (solusi sementara),Tidak layak,Tidak layak
+Ekstrem,Greedy - Dijkstra,5000,50000,2000,20000,2114,5,66.3356,65.2772,69.252,0.7855,0,220,Berhasil,Layak,Layak
+Ekstrem,Divide and Conquer,5000,50000,2000,20000,2114,5,498.2637,487.3933,534.9178,1.2567,10,220,Berhasil,Layak,Layak
+Ekstrem,Dynamic Programming,5000,50000,2000,20000,2114,5,185.8579,173.3909,243.062,152.7488,0,367476,Berhasil,Layak,Tidak layak
+Ekstrem,Backtracking,5000,50000,2000,20000,2114,,,,,,,,Tidak dapat diproses: Backtracking rekursif tidak dapat memproses 2000 barang: kedalaman rekursi (n + 1) melewati batas 1000.,Tidak layak,Tidak layak

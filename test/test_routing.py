@@ -1,8 +1,5 @@
 from disaster_optimizer.algorithms.dijkstra import Dijkstra
 from disaster_optimizer.algorithms.divide_conquer import DivideAndConquer
-from disaster_optimizer.algorithms.divide_conquer_hybrid import (
-    HybridDivideAndConquer,
-)
 from disaster_optimizer.models.routing import Node
 
 
@@ -119,13 +116,3 @@ def test_divide_and_conquer_matches_dijkstra_on_random_graphs():
                 min(c for v, c in graph[a] if v == b)
                 for a, b in zip(path, path[1:])
             ) == result["total_cost"]
-
-
-def test_hybrid_without_fallback_reports_not_found():
-    nodes = [Node(0, 1, 0, 0, 0), Node(1, 1, 5, 0, 0)]
-    result = HybridDivideAndConquer(
-        {0: [], 1: []}, nodes, allow_fallback=False
-    ).find_path(0, 1)
-
-    assert result["found"] is False
-    assert result["fallback_used"] is False
